@@ -3189,6 +3189,11 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 			new MilkArmorFilms(context).run();
 			return;
 		}
+		// the milk armor loop short: its own generated world, only when named
+		if ("milkLoop".equals(System.getenv("FARMINGS_ONLY"))) {
+			new MilkLoopFilms(context).run();
+			return;
+		}
 		if ("farmShort".equals(System.getenv("FARMINGS_ONLY"))) {
 			new FarmShort(context).run();
 			return;
