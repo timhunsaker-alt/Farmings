@@ -1,12 +1,23 @@
 # Changelog
 
-## v0.2.1 (unreleased): animal health, finished
+## v0.3.0 (2026-12-01): cheese armor and the genes page
 
+Requires Wildcatter 0.10.2.
+
+- **Cheese armor:** set a fresh milk armor piece in the creamery's cheese vat and take it from the press as cheese armor. It has iron's
+  stats and keeps 14 game days before it goes moldy. Sneak-use one in your hand to eat it (helmet 12 hunger, chestplate 20, leggings
+  17, boots 10). While it presses, whey drips from the press.
+- **The herd book's genes page:** a page per animal with both alleles at MC1R, horns, pattern, white and face, and what the pair
+  shows and carries.
 - **Quest book fixes (the Built From Scratch check, 2026-11-26):** built against Wildcatter 0.10.2. Teat dip crafts again: its recipe
   made 64 bottles of an item that stacks to 16, so it made nothing; it makes 16. Milk quality needs `wildcatter:chlor_alkali` (the dip's
   chlorine); the footbath needs only herd health (its zinc sulfate is zinc, salt-dome sulfur and water, nothing from the fertilizer
   plant); the isolation pen's quest ticks for anyone near it while it stands, not only at the moment it first formed. New check scene
   `quest_items_reachable`, and scenes for the teat dip clicked into a parlor and the isolation pen's milestone.
+
+## v0.2.1 (2026-11-20): animal health, finished
+
+Requires Wildcatter 0.8.1 or later.
 
 - **Signs you can see:** a sick animal stands and walks head low; a lame one limps, nodding its head; a treated animal wears a red band
   on both hind legs until its withdrawal ends; a pig with erysipelas shows red-purple diamond patches. Nothing gory.
@@ -14,12 +25,11 @@
   cow stall already did.
 - **Cold, weaning and the dam's vaccine:** cold piglets and chicks get scours twice as often; weaning a calf opens the shipping-fever
   window; a cow, ewe or doe vaccinated in the 6 weeks before giving birth halves her young's scours risk.
-- **The footbath empties:** each animal through carries a litre out, and the liquid you see falls with it; top it up before 60 L.
-- **Cheese armor:** set a fresh milk armor piece in the creamery's cheese vat and take it from the press as cheese armor. It has iron's
-  stats and keeps 14 game days before it goes moldy. Sneak-use one in your hand to eat it (helmet 12 hunger, chestplate 20, leggings
-  17, boots 10).
+- **The footbath empties:** each animal through carries a litre out, and the liquid you see falls with it; top it up before 60 L
+  (a water pump's pipe does it for you).
+- **Fixed:** sheep housed on dirty bedding now count the dirt toward disease (it read as clean before).
 
-## v0.2.0 (unreleased): animal health
+## v0.2.0 (2026-11-19): animal health
 
 - **Disease:** twelve real diseases (mastitis, shipping fever, scours, foot rot, overeating disease, swine erysipelas, coccidiosis,
   Marek's disease, strangles, and three notifiable ones off by default). They spread inside a barn, shed, coop, pig barn or stable; dirty
@@ -33,7 +43,7 @@
   saved before start with disease off.
 - Five quests, a Field Manual chapter, new icons and sounds.
 
-## v0.1.0 (unreleased): the first public release
+## v0.1.0 (2026-11-19): the first public release
 
 Farmings is a Wildcatter add-on (Minecraft 26.3, Fabric and NeoForge) for raising animals and growing crops the way a modern farm does.
 It needs Wildcatter 0.8.1 or later. The full build history is in `PROGRESS.md`.
