@@ -3153,6 +3153,11 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 			return;
 		}
 		dev.farmings.health.FarmingsRules.testWorldsAsExisting = true;     // the health scene turns disease on itself
+		// the TikTok trailer's shots (9:16, shaded): their own generated world, only when named
+		if ("tiktok".equals(System.getenv("FARMINGS_ONLY"))) {
+			new TikTokTrailer(context).run();
+			return;
+		}
 		// the trailer's shots: their own generated world, only when named
 		if ("trailer".equals(System.getenv("FARMINGS_ONLY"))) {
 			new Trailer(context).run();
