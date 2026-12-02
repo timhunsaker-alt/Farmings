@@ -80,17 +80,23 @@ wait there, enter the parlor stalls, and walk back along the lane after milking.
 
 **How it runs:**
 - The parlor milks **only the cows housed in its linked barn** (the 24-block calling radius is gone).
-- Once a second, while it can milk, it calls lactating cows with milk along the lane to the pen, as many as the pen holds. Each cow
-  walks the lane waypoint by waypoint (alley exit, every lane cell, the pen cell), starting from the waypoint nearest her.
-- A free stall takes the nearest cow that has reached the pen; the others wait in the pen.
-- After milking she walks the lane back to the alley, then to her own stall. Her stall stays hers while she is away.
+- Cows come in **turns** of one cow a stall, because one lane carries cows both ways (fixed 2026-12-02: cows walking in met a milked
+  cow walking home head-on and never reached the pen). Once a second, while it can milk and the parlor and lane are clear (no cow in
+  a stall, walking in or walking home), it calls the next turn: as many lactating cows with milk as it has cow stalls, no more than
+  the pen holds, each to her own pen cell. Each cow walks the lane waypoint by waypoint (alley exit, every lane cell, the pen cell),
+  starting from the waypoint nearest her.
+- A free stall takes the nearest cow that has reached the pen.
+- A milked cow stays in her stall. When every cow in the stalls is milked and none is still walking in, the whole turn walks the lane
+  back to the alley together, then each to her own stall. Her stall stays hers while she is away. The next turn waits until the lane
+  is clear.
 - No pen, lane or barn: the fault is `NO LANE TO BARN: <what is missing>` and no cow is called. No power or a full or warm tank: the
   cows waiting in the pen go home.
 
 **Recipes:** cow lane: iron bars, gray concrete (6); holding pen: iron bars, gray concrete (6). See recipes.md.
 
-**Game tests:** lane_links_barn_and_parlor, no_lane_no_milking, cows_wait_in_pen, cow_walks_lane_and_return (a real barn, lane, pen and
-parlor; the cow walks it with her own AI, is milked and returns to her stall). The older parlor tests build a pen, a short lane and a
+**Game tests:** lane_links_barn_and_parlor, no_lane_no_milking, cows_wait_in_pen (two turns through two stalls), cow_walks_lane_and_return
+(a real barn, lane, pen and parlor; the cow walks it with her own AI, is milked and returns to her stall), cow_walks_lane_in_turns (four
+cows on their own AI through two stalls: two turns, no cow walks in while another walks home). The older parlor tests build a pen, a short lane and a
 stub barn alley.
 
 **Not built:** collision rails on the lane (cows follow it by waypoints, so the rails are drawn but low), crowd gates, a return lane

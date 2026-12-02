@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed: the parlor milked only one cow a run.** Cows walking in met the milked cow walking home head-on on the one-wide lane and
+  never reached the holding pen. Cows now come in turns of one a stall: a milked cow waits in her stall, the whole turn walks home
+  together, and the next turn is called once the lane is clear.
+
 ## v0.3.0 (2026-12-01): cheese armor and the genes page
 
 Requires Wildcatter 0.10.2.

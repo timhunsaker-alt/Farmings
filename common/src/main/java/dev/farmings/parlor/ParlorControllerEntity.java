@@ -17,8 +17,9 @@ import net.minecraft.world.phys.AABB;
 /**
  * The parlor's controller (docs/multiblocks/parlor.md): checks the structure once a second and, while it is formed, the pump runs and the
  * tank has room and is cold enough, calls the lactating cows of its barn (the barn its cow lane reaches) along the lane to the holding pen,
- * sends each waiting cow to a free stall, milks her there into the bulk tank, and sends her back along the lane. A fault (NO LANE TO BARN,
- * NO POWER, TANK FULL, TANK WARM) stops milking; the cows are not harmed and keep their milk.
+ * sends each waiting cow to a free stall and milks her there into the bulk tank. Cows come in turns of one a stall: the turn walks home
+ * together once every cow in it is milked, and the next turn is called only when the lane is clear, because one lane carries cows both
+ * ways. A fault (NO LANE TO BARN, NO POWER, TANK FULL, TANK WARM) stops milking; the cows are not harmed and keep their milk.
  */
 public class ParlorControllerEntity extends BlockEntity {
 	public static final int CHECK_TICKS = 20;
@@ -272,12 +273,15 @@ public class ParlorControllerEntity extends BlockEntity {
 			if (i < 0) {
 				continue;
 			}
-			if (!ready || c.milkKg() <= 0) {
+			if (!ready) {
 				c.setMilkingStand(null);
 				c.walkRoute(route(true), null, true);
 				continue;
 			}
 			taken[i] = true;
+			if (c.milkKg() <= 0) {
+				continue;      // done: she waits in her stall for the rest of her turn
+			}
 			BlockPos p = standPos(i);
 			double dx = c.getX() - (p.getX() + 0.5);
 			double dz = c.getZ() - (p.getZ() + 0.5);
@@ -295,8 +299,6 @@ public class ParlorControllerEntity extends BlockEntity {
 						tank.mixScc(litres, c.health().scc());
 						tank.add(litres, BulkTank.MILK_IN_C, fat, protein, dev.farmings.husbandry.parlor.MilkKind.COW);
 					}
-					c.setMilkingStand(null);
-					c.walkRoute(route(true), null, true);
 					tankEntity.setChanged();
 				}
 			}
@@ -310,22 +312,52 @@ public class ParlorControllerEntity extends BlockEntity {
 			}
 			return;
 		}
-		// call cows along the lane to the pen, as many as it holds at 15 sq ft a cow
-		List<dev.farmings.husbandry.lane.LanePath.Pos> pen = link.pen();
-		int called = 0;
+		// cows are milked in turns, because one lane carries cows both ways: when every cow in the stalls is done and nobody is still
+		// walking in, the whole turn walks home together
+		boolean inStalls = false;
+		boolean allDone = true;
+		boolean walkingIn = false;
 		for (CattleEntity c : herd) {
-			if (c.penSpot() != null) {
-				called++;
+			if (standIndex(c) >= 0) {
+				inStalls = true;
+				allDone &= c.milkKg() <= 0;
+			} else if (c.penSpot() != null) {
+				walkingIn = true;
 			}
 		}
-		for (CattleEntity c : herd) {
-			if (called >= link.penCapacity()) {
-				break;
+		if (inStalls && allDone && !walkingIn) {
+			for (CattleEntity c : herd) {
+				if (standIndex(c) >= 0) {
+					c.setMilkingStand(null);
+					c.walkRoute(route(true), null, true);
+				}
 			}
-			if (standIndex(c) < 0 && c.penSpot() == null && c.stage() == Stage.LACTATING_COW && c.milkKg() > 0
-					&& canMilk(level, c.health(), c.milkKg() / BulkTank.KG_PER_L)) {
-				c.walkRoute(route(false), pos(pen.get(called % pen.size())), false);
-				called++;
+			inStalls = false;
+		}
+		// the next turn is called only when the parlor and lane are clear: one cow a cow stall, each to her own pen cell, no more than
+		// the pen holds at 15 sq ft a cow
+		boolean clear = !inStalls && !walkingIn;
+		for (CattleEntity c : herd) {
+			clear &= !c.walkingHome();
+		}
+		if (clear) {
+			List<dev.farmings.husbandry.lane.LanePath.Pos> pen = link.pen();
+			int cowStallCount = 0;
+			for (int i = 0; i < n; i++) {
+				if (!check.sheepStall(i)) {
+					cowStallCount++;
+				}
+			}
+			int turn = Math.min(cowStallCount, link.penCapacity());
+			int called = 0;
+			for (CattleEntity c : herd) {
+				if (called >= turn) {
+					break;
+				}
+				if (c.stage() == Stage.LACTATING_COW && c.milkKg() > 0 && canMilk(level, c.health(), c.milkKg() / BulkTank.KG_PER_L)) {
+					c.walkRoute(route(false), pos(pen.get(called)), false);
+					called++;
+				}
 			}
 		}
 		// a free stall takes the nearest cow that has reached the pen

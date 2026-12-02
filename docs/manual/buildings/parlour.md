@@ -41,6 +41,7 @@ key C farmings:parlor_controller
 ## Running it
 - The vacuum pump draws **4** kW and the tank's chiller **2.6** kW.
 - The tank holds **1,000** L and cools milk to **4** C. Above **10** C it is WARM and no new milking starts.
+- Cows come in turns, one to each stall. The turn walks home together, and the next is called once the lane is clear.
 - Faults: NO POWER, TANK FULL, TANK WARM, or NO LANE TO BARN.
 - An empty bucket on the tank takes **10** L as a milk bucket. A milk line from the tank to a [creamery](creamery) pipes the milk across.
 - A tank holds one kind of milk: cow, sheep or goat.

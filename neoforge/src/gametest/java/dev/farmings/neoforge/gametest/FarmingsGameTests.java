@@ -58,7 +58,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 /** Headless scenes for the animals. {@code ./gradlew :neoforge:runGameTestServer} */
 @Mod("farmings_gametest")
 public class FarmingsGameTests {
-	private static final String[] SCENES = {"registers", "heat_lamp_is_resistive", "cattle_spawns", "cattle_state_survives_save", "calf_grows_up", "bull_does_not_milk", "barn_forms", "barn_missing_part", "barn_part_breaks_whole", "barn_usual_orientation", "barn_scraper_pass", "barn_scraper_no_power", "barn_scraper_blocked", "barn_scraper_pit_full", "manure_fork", "pit_gives_manure", "cows_take_stalls", "cow_eats_and_drinks", "cow_makes_manure", "cow_hungry_without_hay", "feeder_takes_hay_blocks", "trough_takes_bucket", "cow_walks_to_stall", "cow_walks_in_from_the_pit_end", "cow_stall_survives_save", "cow_gives_milk", "heifer_comes_into_heat", "bull_serves_cow_in_heat", "calf_is_born_beside_dam", "first_two_calves_are_heifers", "sire_survives_save", "calf_grows_to_heifer", "underfed_heifer_grows_slower", "grown_cow_stops_growing", "weight_survives_save", "straw_inseminates", "ram_straw_inseminates_ewe", "bbw_hen_fertile_by_straw", "turkey_straw_goes_stale", "straw_wrong_species_refused", "parlor_forms", "parlor_missing_part", "parlor_milks_cow", "parlor_no_power_no_milk", "tank_cools_and_warms", "bucket_takes_milk", "parlor_state_survives_save", "parlor_cow_walks_and_is_milked", "parlor_milks_a_herd", "first_lactation_lower", "twins_born", "stillbirth_no_calf", "freemartin_does_not_cycle", "dirty_stall_less_milk", "cow_readout_and_castration", "angus_wagyu_cross", "beef_drops_by_weight", "wagyu_more_steaks", "herd_book_records", "trough_filled_by_pipe", "milk_armor_spoils_and_sickens", "cheese_armor_iron_stats", "cheese_armor_from_milk_armor", "cheese_armor_spoils_later_and_sickens", "cheese_armor_edible", "creamery_forms", "creamery_missing_part", "pasteurizer_bottles", "separator_splits_fat", "churn_makes_butter", "cheese_yield_and_aging", "creamery_no_power", "milk_line_from_parlor", "creamery_state_survives_save", "recipes_cover_all_items", "lane_links_barn_and_parlor", "no_lane_no_milking", "cows_wait_in_pen", "cow_walks_lane_and_return", "coat_inherited", "hopper_takes_butter_and_wheels", "hopper_bottles_with_glass", "whey_from_cheese", "milk_spoils_at_room", "spoiled_food_sickens", "cold_room_forms", "cold_room_gap_named", "fridge_slows_spoilage", "cold_room_no_power_warms", "cold_room_warms_without_power", "warm_room_spoils_faster", "goat_spawns_and_survives_save", "goat_lifecycle", "doe_kids", "intersex_doe_does_not_breed", "goat_meat_drops", "wild_goat_replaces_vanilla", "wild_goat_rams", "goats_keep_their_own_pen", "goat_browses_beside_leaves", "dairy_doe_milked_goat_tank", "goat_milk_not_mixed_with_sheep", "dog_herds_goats", "buck_straw_inseminates_doe", "chevre_from_goat_milk", "cow_milk_refused_for_chevre", "goose_founders", "goose_lays_in_season", "goose_grazes_run", "goose_drops_down", "guard_goose_chases_zombie", "goose_egg_hatches", "guinea_colours_inherit", "guinea_lays_in_season", "guinea_alarm_on_zombie", "pig_spawns_and_survives_save", "pig_lifecycle", "sow_farrows_litter", "pig_cuts_drop", "wild_pig_replaces_vanilla", "boar_straw_goes_stale", "pig_barn_forms", "sow_goes_to_crate", "piglet_cold_without_lamp", "slurry_pumped_to_store", "pigs_root_pasture", "cure_makes_bacon", "lard_from_fat", "sausage_from_grinder", "horse_spawns_and_survives_save", "horse_lifecycle", "mare_foals", "wild_horse_replaces_vanilla", "horse_gallop_builds_fitness", "stallion_straw_inseminates_mare", "sprinter_and_stayer", "stable_forms", "stable_houses_feeds_beds", "underfed_horse_no_fitness", "track_forms", "race_two_horses", "race_ridden_run_timed", "stud_book_pedigree", "field_manual_given_once", "field_manual_recipe", "manual_pages_resolve", "sheep_spawns_and_survives_save", "sheep_lifecycle", "ewe_lambs_twins", "fleece_grows_and_shears", "dorper_sheds", "ewe_milk_by_breed", "sheep_meat_by_age", "shed_forms", "shed_gap_named", "flock_goes_to_pasture_and_back", "ewe_moves_to_lambing_pen", "grazing_feeds", "shed_bedding_fills_and_empties", "lamb_stillborn_not_spawned", "ewe_anoestrous_out_of_season", "dog_gathers_flock", "dog_drives_flock_to_shed", "dog_commands_and_owners", "dog_tamed_in_corral", "shearing_shed_forms", "sheep_shorn_by_stand", "no_power_no_shearing", "press_makes_bale", "fleece_to_yarn", "scour_needs_water", "hopper_takes_cloth", "wool_clothing_stops_freezing", "yarn_to_wool_blocks", "ewe_milked_in_sheep_stall", "tank_refuses_mixed_milk", "sheep_cheese_from_creamery", "wild_spawn_is_wild", "wild_survives_save", "barn_skips_wild", "shed_skips_wild", "wild_follows_feed", "wild_biome_spawns_replaced", "wild_natural_spawn_needs_grass", "corral_forms", "corral_gate_is_one_way", "corral_bait_draws_wild", "corral_wild_settles_into_herd", "corral_unfed_wild_does_not_settle", "fowl_founders_per_breed", "fowl_save_survives", "hen_lays_floor_egg", "egg_carries_genes", "bbw_tom_cannot_mate", "fowl_spawn_is_wild", "fowl_biome_spawns_replaced", "fowl_follows_seeds", "fowl_settles_in_corral", "coop_forms", "coop_takes_tame_birds", "hen_lays_in_nest", "broody_hen_hatches", "birds_out_by_day_in_at_night", "duck_needs_pond", "litter_builds_up", "chick_cold_without_heat", "incubator_hatches", "incubator_no_power", "brooder_keeps_chicks", "grading_packs_cartons", "table_eggs_spoil_fertile_dont", "poultry_meat_and_down", "rotten_egg_thrown_nauseates", "farm_chicken_spoils", "male_serves_limited_hens", "quail_species_dont_cross", "hens_forage_on_run", "muscovy_colour_mutant_inherits", "crop_grows_on_clock", "crop_keeps_dry_farmland", "alfalfa_regrows_and_dies", "corn_ripens_for_grain", "ripe_oats_by_hand", "belt_carries_to_chest", "belt_blocked_head_holds", "auger_lifts_grain", "belt_climbs_slope", "gantry_plants_strip", "gantry_harvests_to_stop", "gantry_mows_rakes_bales", "gantry_runs_on_its_clock", "gantry_lifts_and_sets_down", "silo_ferments_and_unloads", "grain_bin_fills_and_empties", "silo_loss_over_storage", "hoe_rakes_swath", "mill_grinds", "mixer_makes_ration", "feeder_ration_feeds_cow", "belt_feeds_barn_feeder", "compost_matures", "compost_waits_for_turns", "spoiled_food_composts", "digester_fills_holder", "separator_splits", "genset_burns_farm_biogas", "genset_powers_digester_side_cell", "digester_multiblock_forms", "mixer_multiblock_forms", "quests_valid", "quest_biogas_milestone", "quest_tamed_milestone", "quest_items_reachable", "spreader_bag_gives_100", "health_state_survives_save", "cmt_reads_scc", "bulk_tank_scc_warning", "withdrawal_milk_diverted", "withdrawal_no_can_not_called", "withdrawal_ends_on_time", "withdrawal_meat_condemned", "teat_dip_used_at_milking", "brd_window_after_taming", "contagion_stays_in_group", "isolation_pen_forms", "isolation_pen_too_close", "quarantine_releases_after_30_days", "kit_sends_sick_to_hospital_pen", "vaccine_lowers_risk", "vaccine_spoils_out_of_cold_room", "footbath_treats_and_protects", "rested_pasture_clears_foot_rot", "hatchery_vaccinates_chicks", "strangles_carrier_found_by_swab", "disease_rule_off_no_cases", "notifiable_report_standstill", "standstill_lifts", "herd_check_lists_due", "sick_cow_walks_slower", "rule_command_sets_disease", "signs_synced_for_drawing", "piglet_cold_and_dirty_pit", "dam_vaccine_halves_scours", "weaning_opens_brd_window", "footbath_level_drops", "isolation_pen_milestone_while_formed", "teat_dip_clicked_into_parlor"};
+	private static final String[] SCENES = {"registers", "heat_lamp_is_resistive", "cattle_spawns", "cattle_state_survives_save", "calf_grows_up", "bull_does_not_milk", "barn_forms", "barn_missing_part", "barn_part_breaks_whole", "barn_usual_orientation", "barn_scraper_pass", "barn_scraper_no_power", "barn_scraper_blocked", "barn_scraper_pit_full", "manure_fork", "pit_gives_manure", "cows_take_stalls", "cow_eats_and_drinks", "cow_makes_manure", "cow_hungry_without_hay", "feeder_takes_hay_blocks", "trough_takes_bucket", "cow_walks_to_stall", "cow_walks_in_from_the_pit_end", "cow_stall_survives_save", "cow_gives_milk", "heifer_comes_into_heat", "bull_serves_cow_in_heat", "calf_is_born_beside_dam", "first_two_calves_are_heifers", "sire_survives_save", "calf_grows_to_heifer", "underfed_heifer_grows_slower", "grown_cow_stops_growing", "weight_survives_save", "straw_inseminates", "ram_straw_inseminates_ewe", "bbw_hen_fertile_by_straw", "turkey_straw_goes_stale", "straw_wrong_species_refused", "parlor_forms", "parlor_missing_part", "parlor_milks_cow", "parlor_no_power_no_milk", "tank_cools_and_warms", "bucket_takes_milk", "parlor_state_survives_save", "parlor_cow_walks_and_is_milked", "parlor_milks_a_herd", "first_lactation_lower", "twins_born", "stillbirth_no_calf", "freemartin_does_not_cycle", "dirty_stall_less_milk", "cow_readout_and_castration", "angus_wagyu_cross", "beef_drops_by_weight", "wagyu_more_steaks", "herd_book_records", "trough_filled_by_pipe", "milk_armor_spoils_and_sickens", "cheese_armor_iron_stats", "cheese_armor_from_milk_armor", "cheese_armor_spoils_later_and_sickens", "cheese_armor_edible", "creamery_forms", "creamery_missing_part", "pasteurizer_bottles", "separator_splits_fat", "churn_makes_butter", "cheese_yield_and_aging", "creamery_no_power", "milk_line_from_parlor", "creamery_state_survives_save", "recipes_cover_all_items", "lane_links_barn_and_parlor", "no_lane_no_milking", "cows_wait_in_pen", "cow_walks_lane_and_return", "cow_walks_lane_in_turns", "coat_inherited", "hopper_takes_butter_and_wheels", "hopper_bottles_with_glass", "whey_from_cheese", "milk_spoils_at_room", "spoiled_food_sickens", "cold_room_forms", "cold_room_gap_named", "fridge_slows_spoilage", "cold_room_no_power_warms", "cold_room_warms_without_power", "warm_room_spoils_faster", "goat_spawns_and_survives_save", "goat_lifecycle", "doe_kids", "intersex_doe_does_not_breed", "goat_meat_drops", "wild_goat_replaces_vanilla", "wild_goat_rams", "goats_keep_their_own_pen", "goat_browses_beside_leaves", "dairy_doe_milked_goat_tank", "goat_milk_not_mixed_with_sheep", "dog_herds_goats", "buck_straw_inseminates_doe", "chevre_from_goat_milk", "cow_milk_refused_for_chevre", "goose_founders", "goose_lays_in_season", "goose_grazes_run", "goose_drops_down", "guard_goose_chases_zombie", "goose_egg_hatches", "guinea_colours_inherit", "guinea_lays_in_season", "guinea_alarm_on_zombie", "pig_spawns_and_survives_save", "pig_lifecycle", "sow_farrows_litter", "pig_cuts_drop", "wild_pig_replaces_vanilla", "boar_straw_goes_stale", "pig_barn_forms", "sow_goes_to_crate", "piglet_cold_without_lamp", "slurry_pumped_to_store", "pigs_root_pasture", "cure_makes_bacon", "lard_from_fat", "sausage_from_grinder", "horse_spawns_and_survives_save", "horse_lifecycle", "mare_foals", "wild_horse_replaces_vanilla", "horse_gallop_builds_fitness", "stallion_straw_inseminates_mare", "sprinter_and_stayer", "stable_forms", "stable_houses_feeds_beds", "underfed_horse_no_fitness", "track_forms", "race_two_horses", "race_ridden_run_timed", "stud_book_pedigree", "field_manual_given_once", "field_manual_recipe", "manual_pages_resolve", "sheep_spawns_and_survives_save", "sheep_lifecycle", "ewe_lambs_twins", "fleece_grows_and_shears", "dorper_sheds", "ewe_milk_by_breed", "sheep_meat_by_age", "shed_forms", "shed_gap_named", "flock_goes_to_pasture_and_back", "ewe_moves_to_lambing_pen", "grazing_feeds", "shed_bedding_fills_and_empties", "lamb_stillborn_not_spawned", "ewe_anoestrous_out_of_season", "dog_gathers_flock", "dog_drives_flock_to_shed", "dog_commands_and_owners", "dog_tamed_in_corral", "shearing_shed_forms", "sheep_shorn_by_stand", "no_power_no_shearing", "press_makes_bale", "fleece_to_yarn", "scour_needs_water", "hopper_takes_cloth", "wool_clothing_stops_freezing", "yarn_to_wool_blocks", "ewe_milked_in_sheep_stall", "tank_refuses_mixed_milk", "sheep_cheese_from_creamery", "wild_spawn_is_wild", "wild_survives_save", "barn_skips_wild", "shed_skips_wild", "wild_follows_feed", "wild_biome_spawns_replaced", "wild_natural_spawn_needs_grass", "corral_forms", "corral_gate_is_one_way", "corral_bait_draws_wild", "corral_wild_settles_into_herd", "corral_unfed_wild_does_not_settle", "fowl_founders_per_breed", "fowl_save_survives", "hen_lays_floor_egg", "egg_carries_genes", "bbw_tom_cannot_mate", "fowl_spawn_is_wild", "fowl_biome_spawns_replaced", "fowl_follows_seeds", "fowl_settles_in_corral", "coop_forms", "coop_takes_tame_birds", "hen_lays_in_nest", "broody_hen_hatches", "birds_out_by_day_in_at_night", "duck_needs_pond", "litter_builds_up", "chick_cold_without_heat", "incubator_hatches", "incubator_no_power", "brooder_keeps_chicks", "grading_packs_cartons", "table_eggs_spoil_fertile_dont", "poultry_meat_and_down", "rotten_egg_thrown_nauseates", "farm_chicken_spoils", "male_serves_limited_hens", "quail_species_dont_cross", "hens_forage_on_run", "muscovy_colour_mutant_inherits", "crop_grows_on_clock", "crop_keeps_dry_farmland", "alfalfa_regrows_and_dies", "corn_ripens_for_grain", "ripe_oats_by_hand", "belt_carries_to_chest", "belt_blocked_head_holds", "auger_lifts_grain", "belt_climbs_slope", "gantry_plants_strip", "gantry_harvests_to_stop", "gantry_mows_rakes_bales", "gantry_runs_on_its_clock", "gantry_lifts_and_sets_down", "silo_ferments_and_unloads", "grain_bin_fills_and_empties", "silo_loss_over_storage", "hoe_rakes_swath", "mill_grinds", "mixer_makes_ration", "feeder_ration_feeds_cow", "belt_feeds_barn_feeder", "compost_matures", "compost_waits_for_turns", "spoiled_food_composts", "digester_fills_holder", "separator_splits", "genset_burns_farm_biogas", "genset_powers_digester_side_cell", "digester_multiblock_forms", "mixer_multiblock_forms", "quests_valid", "quest_biogas_milestone", "quest_tamed_milestone", "quest_items_reachable", "spreader_bag_gives_100", "health_state_survives_save", "cmt_reads_scc", "bulk_tank_scc_warning", "withdrawal_milk_diverted", "withdrawal_no_can_not_called", "withdrawal_ends_on_time", "withdrawal_meat_condemned", "teat_dip_used_at_milking", "brd_window_after_taming", "contagion_stays_in_group", "isolation_pen_forms", "isolation_pen_too_close", "quarantine_releases_after_30_days", "kit_sends_sick_to_hospital_pen", "vaccine_lowers_risk", "vaccine_spoils_out_of_cold_room", "footbath_treats_and_protects", "rested_pasture_clears_foot_rot", "hatchery_vaccinates_chicks", "strangles_carrier_found_by_swab", "disease_rule_off_no_cases", "notifiable_report_standstill", "standstill_lifts", "herd_check_lists_due", "sick_cow_walks_slower", "rule_command_sets_disease", "signs_synced_for_drawing", "piglet_cold_and_dirty_pit", "dam_vaccine_halves_scours", "weaning_opens_brd_window", "footbath_level_drops", "isolation_pen_milestone_while_formed", "teat_dip_clicked_into_parlor"};
 
 	public FarmingsGameTests(IEventBus modBus) {
 		// test worlds start as existing worlds: no disease unless a health scene turns it on (docs/animal-health.md)
@@ -138,6 +138,7 @@ public class FarmingsGameTests {
 			helper.register(id("no_lane_no_milking"), loaded(FarmingsGameTests::noLaneNoMilking));
 			helper.register(id("cows_wait_in_pen"), loaded(FarmingsGameTests::cowsWaitInPen));
 			helper.register(id("cow_walks_lane_and_return"), loaded(FarmingsGameTests::cowWalksLaneAndReturn));
+			helper.register(id("cow_walks_lane_in_turns"), loaded(FarmingsGameTests::cowWalksLaneInTurns));
 			helper.register(id("coat_inherited"), loaded(FarmingsGameTests::coatInherited));
 			helper.register(id("hopper_takes_butter_and_wheels"), loaded(FarmingsGameTests::hopperTakesButterAndWheels));
 			helper.register(id("hopper_bottles_with_glass"), loaded(FarmingsGameTests::hopperBottlesWithGlass));
@@ -328,7 +329,7 @@ public class FarmingsGameTests {
 					continue;
 				}
 				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
-						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), scene.startsWith("barn_scraper") || scene.startsWith("flock_") || scene.startsWith("ewe_moves") || scene.startsWith("sheep_shorn") || scene.startsWith("fleece_to_yarn") || scene.startsWith("cow_walks") || scene.startsWith("parlor_cow_walks") || scene.startsWith("hopper") || scene.startsWith("wild_follows") || scene.startsWith("fowl_follows") || scene.startsWith("gantry_runs") || scene.startsWith("gantry_lifts") || scene.startsWith("silo_") || scene.startsWith("genset_") || scene.startsWith("quest_biogas") || scene.startsWith("belt_feeds") || scene.startsWith("mixer_makes") || scene.startsWith("corral_bait") || scene.startsWith("dog_gathers") || scene.startsWith("dog_drives") || scene.startsWith("dog_herds") || scene.startsWith("guard_goose") || scene.startsWith("sow_goes") || scene.startsWith("horse_gallop") || scene.startsWith("stable_") || scene.startsWith("race_") || scene.startsWith("track_") || scene.startsWith("slurry_pumped") || scene.startsWith("guinea_alarm") || scene.startsWith("goats_keep") || scene.startsWith("wild_goat_rams") || scene.startsWith("shed_bedding") ? 1200 : 200, 1, true,
+						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), scene.equals("cow_walks_lane_in_turns") ? 2400 : scene.startsWith("barn_scraper") || scene.startsWith("flock_") || scene.startsWith("ewe_moves") || scene.startsWith("sheep_shorn") || scene.startsWith("fleece_to_yarn") || scene.startsWith("cow_walks") || scene.startsWith("parlor_cow_walks") || scene.startsWith("hopper") || scene.startsWith("wild_follows") || scene.startsWith("fowl_follows") || scene.startsWith("gantry_runs") || scene.startsWith("gantry_lifts") || scene.startsWith("silo_") || scene.startsWith("genset_") || scene.startsWith("quest_biogas") || scene.startsWith("belt_feeds") || scene.startsWith("mixer_makes") || scene.startsWith("corral_bait") || scene.startsWith("dog_gathers") || scene.startsWith("dog_drives") || scene.startsWith("dog_herds") || scene.startsWith("guard_goose") || scene.startsWith("sow_goes") || scene.startsWith("horse_gallop") || scene.startsWith("stable_") || scene.startsWith("race_") || scene.startsWith("track_") || scene.startsWith("slurry_pumped") || scene.startsWith("guinea_alarm") || scene.startsWith("goats_keep") || scene.startsWith("wild_goat_rams") || scene.startsWith("shed_bedding") ? 1200 : 200, 1, true,
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, padding(scene))));
 			}
 		});
@@ -1748,7 +1749,10 @@ public class FarmingsGameTests {
 		helper.succeed();
 	}
 
-	/** Four cows, two stalls: two are milked while two wait in the pen, then those two. */
+	/**
+	 * Four cows, two stalls, milked in turns: two are called and milked while two wait unclaimed; the first two stay in their stalls until
+	 * both are done, walk home together, and only when the lane is clear again are the other two called.
+	 */
 	private static void cowsWaitInPen(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos c = helper.absolutePos(C);
@@ -1765,28 +1769,122 @@ public class FarmingsGameTests {
 		for (int i = 0; i < 4; i++) {
 			cows[i] = milkingCow(level, c.offset(-2 + i % 2, -1, 3 + i / 2), 96L + i, c, 2);
 		}
+		java.util.List<CattleEntity> first = new java.util.ArrayList<>();
+		java.util.List<CattleEntity> rest = new java.util.ArrayList<>();
 		ctl.milk(level, 20);
-		int atStall = 0;
-		int inPen = 0;
 		for (CattleEntity cow : cows) {
-			atStall += cow.milkingStand() != null ? 1 : 0;
-			inPen += cow.milkingStand() == null && cow.penSpot() != null ? 1 : 0;
+			(cow.milkingStand() != null ? first : rest).add(cow);
 		}
-		helper.assertTrue(atStall == 2 && inPen == 2, Component.literal("2 at the stalls, 2 waiting in the pen; got " + atStall + " and " + inPen));
-		for (int round = 0; round < 3; round++) {
-			for (CattleEntity cow : cows) {
-				BlockPos stand = cow.milkingStand();
-				if (stand != null) {
-					cow.setPos(stand.getX() + 0.5, stand.getY() + 0.25, stand.getZ() + 0.5);
-				}
-			}
-			ctl.milk(level, 20);
+		helper.assertTrue(first.size() == 2, Component.literal("a turn is one cow a stall: 2 at the stalls, got " + first.size()));
+		helper.assertTrue(!first.get(0).milkingStand().equals(first.get(1).milkingStand()), Component.literal("each in her own stall"));
+		for (CattleEntity cow : rest) {
+			helper.assertTrue(cow.penSpot() == null && cow.milkKg() > 0, Component.literal("the other two are not called yet"));
 		}
+		// the first cow is milked; she stays in her stall while the second is still to be milked
+		BlockPos stand = first.get(0).milkingStand();
+		first.get(0).setPos(stand.getX() + 0.5, stand.getY() + 0.25, stand.getZ() + 0.5);
+		ctl.milk(level, 20);
+		helper.assertTrue(first.get(0).milkKg() == 0 && first.get(0).milkingStand() != null && !first.get(0).walkingHome(),
+				Component.literal("milked, she waits in her stall for the rest of her turn"));
+		stand = first.get(1).milkingStand();
+		first.get(1).setPos(stand.getX() + 0.5, stand.getY() + 0.25, stand.getZ() + 0.5);
+		ctl.milk(level, 20);
+		for (CattleEntity cow : first) {
+			helper.assertTrue(cow.milkKg() == 0 && cow.milkingStand() == null && cow.walkingHome(), Component.literal("the whole turn walks home together"));
+		}
+		for (CattleEntity cow : rest) {
+			helper.assertTrue(cow.penSpot() == null && cow.milkingStand() == null, Component.literal("no cow is called while the turn walks home along the lane"));
+		}
+		ctl.milk(level, 20);
+		for (CattleEntity cow : rest) {
+			helper.assertTrue(cow.penSpot() == null && cow.milkingStand() == null, Component.literal("still not called: the lane is not clear"));
+		}
+		for (CattleEntity cow : first) {
+			cow.clearRoute();      // they reach the barn (no AI here to walk them)
+		}
+		ctl.milk(level, 20);
+		for (CattleEntity cow : rest) {
+			helper.assertTrue(cow.milkingStand() != null, Component.literal("the lane is clear: the second turn is called and sent to the stalls"));
+		}
+		for (CattleEntity cow : first) {
+			helper.assertTrue(cow.penSpot() == null && cow.milkingStand() == null, Component.literal("a milked cow is not called again"));
+		}
+		for (CattleEntity cow : rest) {
+			stand = cow.milkingStand();
+			cow.setPos(stand.getX() + 0.5, stand.getY() + 0.25, stand.getZ() + 0.5);
+		}
+		ctl.milk(level, 20);
 		for (CattleEntity cow : cows) {
 			helper.assertTrue(cow.milkKg() == 0, Component.literal("each cow is milked in her turn"));
-			helper.assertTrue(cow.walkingHome(), Component.literal("and sent home along the lane"));
+		}
+		for (CattleEntity cow : rest) {
+			helper.assertTrue(cow.walkingHome(), Component.literal("and the second turn is sent home along the lane"));
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * Found filming (2026-12-02): on one lane, cows walking in met a milked cow walking home head-on and never reached the pen. Four cows on
+	 * their own AI through a 2-stall parlor go in two turns: no cow walks in while another walks home, both stalls are used at once, and every
+	 * cow's milk reaches the tank.
+	 */
+	private static void cowWalksLaneInTurns(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos p = buildDairy(helper);
+		BlockPos c = helper.absolutePos(C);
+		BarnControllerEntity barn = controller(helper, C);
+		dev.farmings.parlor.ParlorControllerEntity ctl = (dev.farmings.parlor.ParlorControllerEntity) level.getBlockEntity(p);
+		ctl.refresh(level);
+		ctl.pump(level).forceRunning(true);
+		ctl.tank(level).forceChilling(true);
+		CattleEntity[] cows = new CattleEntity[4];
+		for (int i = 0; i < cows.length; i++) {
+			cows[i] = founderAt(level, c.offset(-8 + i, -1, 0), Sex.FEMALE, 110L + i, 900, 650);
+			cows[i].setCalvedForDisplay(30);
+			cows[i].settle(level);
+		}
+		barn.tend(level, 20);
+		double kg = 0;
+		for (CattleEntity cow : cows) {
+			helper.assertTrue(cow.stallController() != null, Component.literal("each cow takes a stall in the barn"));
+			helper.assertTrue(cow.milkKg() > 5, Component.literal("each cow has milk, got " + cow.milkKg()));
+			kg += cow.milkKg();
+		}
+		double expected = kg / 1.03;
+		for (CattleEntity cow : cows) {
+			cow.setNoAi(false);
+		}
+		int[] most = {0};
+		String[] clash = {null};
+		helper.succeedWhen(() -> {
+			int inStalls = 0;
+			boolean in = false;
+			boolean home = false;
+			for (CattleEntity cow : cows) {
+				inStalls += cow.milkingStand() != null ? 1 : 0;
+				in |= cow.penSpot() != null;
+				home |= cow.walkingHome();
+			}
+			most[0] = Math.max(most[0], inStalls);
+			if (in && home && clash[0] == null) {
+				clash[0] = "at " + level.getGameTime();
+			}
+			helper.assertTrue(clash[0] == null, Component.literal("a cow walked in while another walked home, " + clash[0]));
+			int milked = 0;
+			for (CattleEntity cow : cows) {
+				milked += cow.milkKg() == 0 ? 1 : 0;
+			}
+			double litres = ctl.tank(level).tank().litres();
+			if (milked < 4 || Math.abs(litres - expected) >= 1e-6) {
+				StringBuilder where = new StringBuilder();
+				for (CattleEntity cow : cows) {
+					where.append("; ").append(cow.blockPosition().subtract(c)).append(" milk ").append(String.format("%.1f", cow.milkKg())).append(" stand ").append(cow.milkingStand())
+							.append(" pen ").append(cow.penSpot()).append(" home ").append(cow.walkingHome()).append(" to ").append(cow.routeTarget()).append(" stall ").append(cow.stallStand() == null ? null : cow.stallStand().subtract(c)).append(String.format(" exact %.2f %.3f %.2f", cow.getX() - c.getX(), cow.getY() - c.getY(), cow.getZ() - c.getZ())).append(" navDone ").append(cow.getNavigation().isDone()).append(" path ").append(cow.getNavigation().getPath() == null ? "none" : cow.getNavigation().getPath().getEndNode() + " reach " + cow.getNavigation().getPath().canReach()).append(" bs ").append(level.getBlockState(cow.blockPosition()).getBlock()).append(" below ").append(level.getBlockState(cow.blockPosition().below()).getBlock());
+				}
+				helper.fail(Component.literal(milked + " of 4 milked, tank " + litres + " of " + expected + " L, fault " + ctl.fault() + " (barn " + c + ")" + where));
+			}
+			helper.assertTrue(most[0] == 2, Component.literal("both stalls in use at once, most " + most[0]));
+		});
 	}
 
 	/** The whole walk with the cow's own AI: stall, alley, lane, pen, parlor stall, milked, then back along the lane to her stall. */

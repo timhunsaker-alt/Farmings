@@ -441,6 +441,13 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
   - Whey drops (2026-11-26, branch `cheesearmor-film`): while the cheese press holds a load, translucent pale yellow-green drops run
     down its mold (the mod's own `whey_drip` particle, vanilla's drip sprites tinted), so the press reads as pressing.
 
+- Parlor turns (2026-12-02, branch `parlor-turns`; found filming the trailer, Tim chose "the next batch is called after the lane
+  clears"). On the one-wide lane, cows walking in met a milked cow walking home head-on and never reached the pen, so a run milked one
+  cow. `ParlorControllerEntity.milk()` now milks in turns: a milked cow (or one with no milk) stays in her stall; when every cow in
+  the stalls is done and none is walking in, the turn walks home together; a turn of `min(cow stalls, pen capacity)` cows, each to
+  her own pen cell, is called only when no cow is in a stall, walking in or walking home. No new parts, saved fields or numbers.
+  Game tests: `cows_wait_in_pen` rewritten for turns, 1 new (`cow_walks_lane_in_turns`: four cows on their own AI through two stalls).
+
 ## Known gaps
 - **Animal health:** Marek's sitting pose is not drawn; an orphan's double scours risk is not wired (the young keep no dam link); the
   calf weaning ages (56 and 205 real days) and the footbath's 1 L drag-out are proposed (`docs/questions/animal-health.md` 15-16). A
