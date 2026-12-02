@@ -5,6 +5,9 @@
 - **Fixed: the parlor milked only one cow a run.** Cows walking in met the milked cow walking home head-on on the one-wide lane and
   never reached the holding pen. Cows now come in turns of one a stall: a milked cow waits in her stall, the whole turn walks home
   together, and the next turn is called once the lane is clear.
+- **Fixed: a cow jostled off her lane waypoint could stand still for good**, still "walking home", and hold up every later turn. A cow
+  now walks to each waypoint's own block, goes on from the next waypoint if she is pushed past one, and gets a small nudge if she makes
+  no headway. The next turn now waits until every cow of the last turn is back in her barn stall, not just off the lane.
 
 ## v0.3.0 (2026-12-01): cheese armor and the genes page
 

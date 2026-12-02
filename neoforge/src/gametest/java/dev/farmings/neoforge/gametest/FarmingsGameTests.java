@@ -58,7 +58,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 /** Headless scenes for the animals. {@code ./gradlew :neoforge:runGameTestServer} */
 @Mod("farmings_gametest")
 public class FarmingsGameTests {
-	private static final String[] SCENES = {"registers", "heat_lamp_is_resistive", "cattle_spawns", "cattle_state_survives_save", "calf_grows_up", "bull_does_not_milk", "barn_forms", "barn_missing_part", "barn_part_breaks_whole", "barn_usual_orientation", "barn_scraper_pass", "barn_scraper_no_power", "barn_scraper_blocked", "barn_scraper_pit_full", "manure_fork", "pit_gives_manure", "cows_take_stalls", "cow_eats_and_drinks", "cow_makes_manure", "cow_hungry_without_hay", "feeder_takes_hay_blocks", "trough_takes_bucket", "cow_walks_to_stall", "cow_walks_in_from_the_pit_end", "cow_stall_survives_save", "cow_gives_milk", "heifer_comes_into_heat", "bull_serves_cow_in_heat", "calf_is_born_beside_dam", "first_two_calves_are_heifers", "sire_survives_save", "calf_grows_to_heifer", "underfed_heifer_grows_slower", "grown_cow_stops_growing", "weight_survives_save", "straw_inseminates", "ram_straw_inseminates_ewe", "bbw_hen_fertile_by_straw", "turkey_straw_goes_stale", "straw_wrong_species_refused", "parlor_forms", "parlor_missing_part", "parlor_milks_cow", "parlor_no_power_no_milk", "tank_cools_and_warms", "bucket_takes_milk", "parlor_state_survives_save", "parlor_cow_walks_and_is_milked", "parlor_milks_a_herd", "first_lactation_lower", "twins_born", "stillbirth_no_calf", "freemartin_does_not_cycle", "dirty_stall_less_milk", "cow_readout_and_castration", "angus_wagyu_cross", "beef_drops_by_weight", "wagyu_more_steaks", "herd_book_records", "trough_filled_by_pipe", "milk_armor_spoils_and_sickens", "cheese_armor_iron_stats", "cheese_armor_from_milk_armor", "cheese_armor_spoils_later_and_sickens", "cheese_armor_edible", "creamery_forms", "creamery_missing_part", "pasteurizer_bottles", "separator_splits_fat", "churn_makes_butter", "cheese_yield_and_aging", "creamery_no_power", "milk_line_from_parlor", "creamery_state_survives_save", "recipes_cover_all_items", "lane_links_barn_and_parlor", "no_lane_no_milking", "cows_wait_in_pen", "cow_walks_lane_and_return", "cow_walks_lane_in_turns", "coat_inherited", "hopper_takes_butter_and_wheels", "hopper_bottles_with_glass", "whey_from_cheese", "milk_spoils_at_room", "spoiled_food_sickens", "cold_room_forms", "cold_room_gap_named", "fridge_slows_spoilage", "cold_room_no_power_warms", "cold_room_warms_without_power", "warm_room_spoils_faster", "goat_spawns_and_survives_save", "goat_lifecycle", "doe_kids", "intersex_doe_does_not_breed", "goat_meat_drops", "wild_goat_replaces_vanilla", "wild_goat_rams", "goats_keep_their_own_pen", "goat_browses_beside_leaves", "dairy_doe_milked_goat_tank", "goat_milk_not_mixed_with_sheep", "dog_herds_goats", "buck_straw_inseminates_doe", "chevre_from_goat_milk", "cow_milk_refused_for_chevre", "goose_founders", "goose_lays_in_season", "goose_grazes_run", "goose_drops_down", "guard_goose_chases_zombie", "goose_egg_hatches", "guinea_colours_inherit", "guinea_lays_in_season", "guinea_alarm_on_zombie", "pig_spawns_and_survives_save", "pig_lifecycle", "sow_farrows_litter", "pig_cuts_drop", "wild_pig_replaces_vanilla", "boar_straw_goes_stale", "pig_barn_forms", "sow_goes_to_crate", "piglet_cold_without_lamp", "slurry_pumped_to_store", "pigs_root_pasture", "cure_makes_bacon", "lard_from_fat", "sausage_from_grinder", "horse_spawns_and_survives_save", "horse_lifecycle", "mare_foals", "wild_horse_replaces_vanilla", "horse_gallop_builds_fitness", "stallion_straw_inseminates_mare", "sprinter_and_stayer", "stable_forms", "stable_houses_feeds_beds", "underfed_horse_no_fitness", "track_forms", "race_two_horses", "race_ridden_run_timed", "stud_book_pedigree", "field_manual_given_once", "field_manual_recipe", "manual_pages_resolve", "sheep_spawns_and_survives_save", "sheep_lifecycle", "ewe_lambs_twins", "fleece_grows_and_shears", "dorper_sheds", "ewe_milk_by_breed", "sheep_meat_by_age", "shed_forms", "shed_gap_named", "flock_goes_to_pasture_and_back", "ewe_moves_to_lambing_pen", "grazing_feeds", "shed_bedding_fills_and_empties", "lamb_stillborn_not_spawned", "ewe_anoestrous_out_of_season", "dog_gathers_flock", "dog_drives_flock_to_shed", "dog_commands_and_owners", "dog_tamed_in_corral", "shearing_shed_forms", "sheep_shorn_by_stand", "no_power_no_shearing", "press_makes_bale", "fleece_to_yarn", "scour_needs_water", "hopper_takes_cloth", "wool_clothing_stops_freezing", "yarn_to_wool_blocks", "ewe_milked_in_sheep_stall", "tank_refuses_mixed_milk", "sheep_cheese_from_creamery", "wild_spawn_is_wild", "wild_survives_save", "barn_skips_wild", "shed_skips_wild", "wild_follows_feed", "wild_biome_spawns_replaced", "wild_natural_spawn_needs_grass", "corral_forms", "corral_gate_is_one_way", "corral_bait_draws_wild", "corral_wild_settles_into_herd", "corral_unfed_wild_does_not_settle", "fowl_founders_per_breed", "fowl_save_survives", "hen_lays_floor_egg", "egg_carries_genes", "bbw_tom_cannot_mate", "fowl_spawn_is_wild", "fowl_biome_spawns_replaced", "fowl_follows_seeds", "fowl_settles_in_corral", "coop_forms", "coop_takes_tame_birds", "hen_lays_in_nest", "broody_hen_hatches", "birds_out_by_day_in_at_night", "duck_needs_pond", "litter_builds_up", "chick_cold_without_heat", "incubator_hatches", "incubator_no_power", "brooder_keeps_chicks", "grading_packs_cartons", "table_eggs_spoil_fertile_dont", "poultry_meat_and_down", "rotten_egg_thrown_nauseates", "farm_chicken_spoils", "male_serves_limited_hens", "quail_species_dont_cross", "hens_forage_on_run", "muscovy_colour_mutant_inherits", "crop_grows_on_clock", "crop_keeps_dry_farmland", "alfalfa_regrows_and_dies", "corn_ripens_for_grain", "ripe_oats_by_hand", "belt_carries_to_chest", "belt_blocked_head_holds", "auger_lifts_grain", "belt_climbs_slope", "gantry_plants_strip", "gantry_harvests_to_stop", "gantry_mows_rakes_bales", "gantry_runs_on_its_clock", "gantry_lifts_and_sets_down", "silo_ferments_and_unloads", "grain_bin_fills_and_empties", "silo_loss_over_storage", "hoe_rakes_swath", "mill_grinds", "mixer_makes_ration", "feeder_ration_feeds_cow", "belt_feeds_barn_feeder", "compost_matures", "compost_waits_for_turns", "spoiled_food_composts", "digester_fills_holder", "separator_splits", "genset_burns_farm_biogas", "genset_powers_digester_side_cell", "digester_multiblock_forms", "mixer_multiblock_forms", "quests_valid", "quest_biogas_milestone", "quest_tamed_milestone", "quest_items_reachable", "spreader_bag_gives_100", "health_state_survives_save", "cmt_reads_scc", "bulk_tank_scc_warning", "withdrawal_milk_diverted", "withdrawal_no_can_not_called", "withdrawal_ends_on_time", "withdrawal_meat_condemned", "teat_dip_used_at_milking", "brd_window_after_taming", "contagion_stays_in_group", "isolation_pen_forms", "isolation_pen_too_close", "quarantine_releases_after_30_days", "kit_sends_sick_to_hospital_pen", "vaccine_lowers_risk", "vaccine_spoils_out_of_cold_room", "footbath_treats_and_protects", "rested_pasture_clears_foot_rot", "hatchery_vaccinates_chicks", "strangles_carrier_found_by_swab", "disease_rule_off_no_cases", "notifiable_report_standstill", "standstill_lifts", "herd_check_lists_due", "sick_cow_walks_slower", "rule_command_sets_disease", "signs_synced_for_drawing", "piglet_cold_and_dirty_pit", "dam_vaccine_halves_scours", "weaning_opens_brd_window", "footbath_level_drops", "isolation_pen_milestone_while_formed", "teat_dip_clicked_into_parlor"};
+	private static final String[] SCENES = {"registers", "heat_lamp_is_resistive", "cattle_spawns", "cattle_state_survives_save", "calf_grows_up", "bull_does_not_milk", "barn_forms", "barn_missing_part", "barn_part_breaks_whole", "barn_usual_orientation", "barn_scraper_pass", "barn_scraper_no_power", "barn_scraper_blocked", "barn_scraper_pit_full", "manure_fork", "pit_gives_manure", "cows_take_stalls", "cow_eats_and_drinks", "cow_makes_manure", "cow_hungry_without_hay", "feeder_takes_hay_blocks", "trough_takes_bucket", "cow_walks_to_stall", "cow_walks_in_from_the_pit_end", "cow_stall_survives_save", "cow_gives_milk", "heifer_comes_into_heat", "bull_serves_cow_in_heat", "calf_is_born_beside_dam", "first_two_calves_are_heifers", "sire_survives_save", "calf_grows_to_heifer", "underfed_heifer_grows_slower", "grown_cow_stops_growing", "weight_survives_save", "straw_inseminates", "ram_straw_inseminates_ewe", "bbw_hen_fertile_by_straw", "turkey_straw_goes_stale", "straw_wrong_species_refused", "parlor_forms", "parlor_missing_part", "parlor_milks_cow", "parlor_no_power_no_milk", "tank_cools_and_warms", "bucket_takes_milk", "parlor_state_survives_save", "parlor_cow_walks_and_is_milked", "parlor_milks_a_herd", "first_lactation_lower", "twins_born", "stillbirth_no_calf", "freemartin_does_not_cycle", "dirty_stall_less_milk", "cow_readout_and_castration", "angus_wagyu_cross", "beef_drops_by_weight", "wagyu_more_steaks", "herd_book_records", "trough_filled_by_pipe", "milk_armor_spoils_and_sickens", "cheese_armor_iron_stats", "cheese_armor_from_milk_armor", "cheese_armor_spoils_later_and_sickens", "cheese_armor_edible", "creamery_forms", "creamery_missing_part", "pasteurizer_bottles", "separator_splits_fat", "churn_makes_butter", "cheese_yield_and_aging", "creamery_no_power", "milk_line_from_parlor", "creamery_state_survives_save", "recipes_cover_all_items", "lane_links_barn_and_parlor", "no_lane_no_milking", "cows_wait_in_pen", "cow_walks_lane_and_return", "cow_walks_lane_in_turns", "homeward_cow_pushed_off_lane_gets_home", "homeward_cow_pushed_ahead_does_not_turn_back", "coat_inherited", "hopper_takes_butter_and_wheels", "hopper_bottles_with_glass", "whey_from_cheese", "milk_spoils_at_room", "spoiled_food_sickens", "cold_room_forms", "cold_room_gap_named", "fridge_slows_spoilage", "cold_room_no_power_warms", "cold_room_warms_without_power", "warm_room_spoils_faster", "goat_spawns_and_survives_save", "goat_lifecycle", "doe_kids", "intersex_doe_does_not_breed", "goat_meat_drops", "wild_goat_replaces_vanilla", "wild_goat_rams", "goats_keep_their_own_pen", "goat_browses_beside_leaves", "dairy_doe_milked_goat_tank", "goat_milk_not_mixed_with_sheep", "dog_herds_goats", "buck_straw_inseminates_doe", "chevre_from_goat_milk", "cow_milk_refused_for_chevre", "goose_founders", "goose_lays_in_season", "goose_grazes_run", "goose_drops_down", "guard_goose_chases_zombie", "goose_egg_hatches", "guinea_colours_inherit", "guinea_lays_in_season", "guinea_alarm_on_zombie", "pig_spawns_and_survives_save", "pig_lifecycle", "sow_farrows_litter", "pig_cuts_drop", "wild_pig_replaces_vanilla", "boar_straw_goes_stale", "pig_barn_forms", "sow_goes_to_crate", "piglet_cold_without_lamp", "slurry_pumped_to_store", "pigs_root_pasture", "cure_makes_bacon", "lard_from_fat", "sausage_from_grinder", "horse_spawns_and_survives_save", "horse_lifecycle", "mare_foals", "wild_horse_replaces_vanilla", "horse_gallop_builds_fitness", "stallion_straw_inseminates_mare", "sprinter_and_stayer", "stable_forms", "stable_houses_feeds_beds", "underfed_horse_no_fitness", "track_forms", "race_two_horses", "race_ridden_run_timed", "stud_book_pedigree", "field_manual_given_once", "field_manual_recipe", "manual_pages_resolve", "sheep_spawns_and_survives_save", "sheep_lifecycle", "ewe_lambs_twins", "fleece_grows_and_shears", "dorper_sheds", "ewe_milk_by_breed", "sheep_meat_by_age", "shed_forms", "shed_gap_named", "flock_goes_to_pasture_and_back", "ewe_moves_to_lambing_pen", "grazing_feeds", "shed_bedding_fills_and_empties", "lamb_stillborn_not_spawned", "ewe_anoestrous_out_of_season", "dog_gathers_flock", "dog_drives_flock_to_shed", "dog_commands_and_owners", "dog_tamed_in_corral", "shearing_shed_forms", "sheep_shorn_by_stand", "no_power_no_shearing", "press_makes_bale", "fleece_to_yarn", "scour_needs_water", "hopper_takes_cloth", "wool_clothing_stops_freezing", "yarn_to_wool_blocks", "ewe_milked_in_sheep_stall", "tank_refuses_mixed_milk", "sheep_cheese_from_creamery", "wild_spawn_is_wild", "wild_survives_save", "barn_skips_wild", "shed_skips_wild", "wild_follows_feed", "wild_biome_spawns_replaced", "wild_natural_spawn_needs_grass", "corral_forms", "corral_gate_is_one_way", "corral_bait_draws_wild", "corral_wild_settles_into_herd", "corral_unfed_wild_does_not_settle", "fowl_founders_per_breed", "fowl_save_survives", "hen_lays_floor_egg", "egg_carries_genes", "bbw_tom_cannot_mate", "fowl_spawn_is_wild", "fowl_biome_spawns_replaced", "fowl_follows_seeds", "fowl_settles_in_corral", "coop_forms", "coop_takes_tame_birds", "hen_lays_in_nest", "broody_hen_hatches", "birds_out_by_day_in_at_night", "duck_needs_pond", "litter_builds_up", "chick_cold_without_heat", "incubator_hatches", "incubator_no_power", "brooder_keeps_chicks", "grading_packs_cartons", "table_eggs_spoil_fertile_dont", "poultry_meat_and_down", "rotten_egg_thrown_nauseates", "farm_chicken_spoils", "male_serves_limited_hens", "quail_species_dont_cross", "hens_forage_on_run", "muscovy_colour_mutant_inherits", "crop_grows_on_clock", "crop_keeps_dry_farmland", "alfalfa_regrows_and_dies", "corn_ripens_for_grain", "ripe_oats_by_hand", "belt_carries_to_chest", "belt_blocked_head_holds", "auger_lifts_grain", "belt_climbs_slope", "gantry_plants_strip", "gantry_harvests_to_stop", "gantry_mows_rakes_bales", "gantry_runs_on_its_clock", "gantry_lifts_and_sets_down", "silo_ferments_and_unloads", "grain_bin_fills_and_empties", "silo_loss_over_storage", "hoe_rakes_swath", "mill_grinds", "mixer_makes_ration", "feeder_ration_feeds_cow", "belt_feeds_barn_feeder", "compost_matures", "compost_waits_for_turns", "spoiled_food_composts", "digester_fills_holder", "separator_splits", "genset_burns_farm_biogas", "genset_powers_digester_side_cell", "digester_multiblock_forms", "mixer_multiblock_forms", "quests_valid", "quest_biogas_milestone", "quest_tamed_milestone", "quest_items_reachable", "spreader_bag_gives_100", "health_state_survives_save", "cmt_reads_scc", "bulk_tank_scc_warning", "withdrawal_milk_diverted", "withdrawal_no_can_not_called", "withdrawal_ends_on_time", "withdrawal_meat_condemned", "teat_dip_used_at_milking", "brd_window_after_taming", "contagion_stays_in_group", "isolation_pen_forms", "isolation_pen_too_close", "quarantine_releases_after_30_days", "kit_sends_sick_to_hospital_pen", "vaccine_lowers_risk", "vaccine_spoils_out_of_cold_room", "footbath_treats_and_protects", "rested_pasture_clears_foot_rot", "hatchery_vaccinates_chicks", "strangles_carrier_found_by_swab", "disease_rule_off_no_cases", "notifiable_report_standstill", "standstill_lifts", "herd_check_lists_due", "sick_cow_walks_slower", "rule_command_sets_disease", "signs_synced_for_drawing", "piglet_cold_and_dirty_pit", "dam_vaccine_halves_scours", "weaning_opens_brd_window", "footbath_level_drops", "isolation_pen_milestone_while_formed", "teat_dip_clicked_into_parlor"};
 
 	public FarmingsGameTests(IEventBus modBus) {
 		// test worlds start as existing worlds: no disease unless a health scene turns it on (docs/animal-health.md)
@@ -138,7 +138,11 @@ public class FarmingsGameTests {
 			helper.register(id("no_lane_no_milking"), loaded(FarmingsGameTests::noLaneNoMilking));
 			helper.register(id("cows_wait_in_pen"), loaded(FarmingsGameTests::cowsWaitInPen));
 			helper.register(id("cow_walks_lane_and_return"), loaded(FarmingsGameTests::cowWalksLaneAndReturn));
-			helper.register(id("cow_walks_lane_in_turns"), loaded(FarmingsGameTests::cowWalksLaneInTurns));
+			for (String run : laneTurnRuns()) {
+				helper.register(id(run), loaded(FarmingsGameTests::cowWalksLaneInTurns));
+			}
+			helper.register(id("homeward_cow_pushed_off_lane_gets_home"), loaded(FarmingsGameTests::homewardCowPushedOffLaneGetsHome));
+			helper.register(id("homeward_cow_pushed_ahead_does_not_turn_back"), loaded(FarmingsGameTests::homewardCowPushedAheadDoesNotTurnBack));
 			helper.register(id("coat_inherited"), loaded(FarmingsGameTests::coatInherited));
 			helper.register(id("hopper_takes_butter_and_wheels"), loaded(FarmingsGameTests::hopperTakesButterAndWheels));
 			helper.register(id("hopper_bottles_with_glass"), loaded(FarmingsGameTests::hopperBottlesWithGlass));
@@ -324,16 +328,44 @@ public class FarmingsGameTests {
 		modBus.addListener(RegisterGameTestsEvent.class, event -> {
 			Holder<TestEnvironmentDefinition<?>> plain = event.registerEnvironment(id("plain"));
 			String only = System.getenv("FARMINGS_TESTS");     // a comma-separated filter, for running a few scenes while debugging
-			for (String scene : SCENES) {
+			java.util.List<String> scenes = new java.util.ArrayList<>(java.util.Arrays.asList(SCENES));
+			scenes.addAll(laneTurnRuns().subList(1, laneTurnRuns().size()));
+			for (String scene : scenes) {
 				if (only != null && !only.isBlank() && java.util.Arrays.stream(only.split(",")).noneMatch(f -> scene.contains(f.trim()))) {
 					continue;
 				}
 				event.registerTest(id(scene), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(scene)),
-						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), scene.equals("cow_walks_lane_in_turns") ? 2400 : scene.startsWith("barn_scraper") || scene.startsWith("flock_") || scene.startsWith("ewe_moves") || scene.startsWith("sheep_shorn") || scene.startsWith("fleece_to_yarn") || scene.startsWith("cow_walks") || scene.startsWith("parlor_cow_walks") || scene.startsWith("hopper") || scene.startsWith("wild_follows") || scene.startsWith("fowl_follows") || scene.startsWith("gantry_runs") || scene.startsWith("gantry_lifts") || scene.startsWith("silo_") || scene.startsWith("genset_") || scene.startsWith("quest_biogas") || scene.startsWith("belt_feeds") || scene.startsWith("mixer_makes") || scene.startsWith("corral_bait") || scene.startsWith("dog_gathers") || scene.startsWith("dog_drives") || scene.startsWith("dog_herds") || scene.startsWith("guard_goose") || scene.startsWith("sow_goes") || scene.startsWith("horse_gallop") || scene.startsWith("stable_") || scene.startsWith("race_") || scene.startsWith("track_") || scene.startsWith("slurry_pumped") || scene.startsWith("guinea_alarm") || scene.startsWith("goats_keep") || scene.startsWith("wild_goat_rams") || scene.startsWith("shed_bedding") ? 1200 : 200, 1, true,
+						new TestData<>(plain, net.minecraft.world.level.Level.OVERWORLD, Identifier.withDefaultNamespace("empty"), scene.startsWith("cow_walks_lane_in_turns") ? 2400 : scene.startsWith("barn_scraper") || scene.startsWith("flock_") || scene.startsWith("ewe_moves") || scene.startsWith("sheep_shorn") || scene.startsWith("fleece_to_yarn") || scene.startsWith("cow_walks") || scene.startsWith("homeward_cow") || scene.startsWith("parlor_cow_walks") || scene.startsWith("hopper") || scene.startsWith("wild_follows") || scene.startsWith("fowl_follows") || scene.startsWith("gantry_runs") || scene.startsWith("gantry_lifts") || scene.startsWith("silo_") || scene.startsWith("genset_") || scene.startsWith("quest_biogas") || scene.startsWith("belt_feeds") || scene.startsWith("mixer_makes") || scene.startsWith("corral_bait") || scene.startsWith("dog_gathers") || scene.startsWith("dog_drives") || scene.startsWith("dog_herds") || scene.startsWith("guard_goose") || scene.startsWith("sow_goes") || scene.startsWith("horse_gallop") || scene.startsWith("stable_") || scene.startsWith("race_") || scene.startsWith("track_") || scene.startsWith("slurry_pumped") || scene.startsWith("guinea_alarm") || scene.startsWith("goats_keep") || scene.startsWith("wild_goat_rams") || scene.startsWith("shed_bedding") ? 1200 : 200, 1, true,
 								net.minecraft.world.level.block.Rotation.NONE, false, 1, 1, false, padding(scene))));
 			}
 		});
 	}
+
+	/**
+	 * cow_walks_lane_in_turns and its repeats: FARMINGS_REPEAT runs (3 if unset), side by side, each with new cows, every one required to
+	 * pass. One stuck cow in about 20 runs held up every later turn (2026-12-02), so one pass proves little; a soak sets it to 50. (Vanilla's
+	 * maxAttempts and requiredSuccesses do not do this on the test server: it reports the run complete before a re-run starts.)
+	 */
+	private static java.util.List<String> laneTurnRuns() {
+		int n = 3;
+		String env = System.getenv("FARMINGS_REPEAT");
+		if (env != null && !env.isBlank()) {
+			try {
+				n = Math.max(1, Integer.parseInt(env.trim()));
+			} catch (NumberFormatException e) {
+				n = 3;
+			}
+		}
+		java.util.List<String> out = new java.util.ArrayList<>();
+		out.add("cow_walks_lane_in_turns");
+		for (int i = 2; i <= n; i++) {
+			out.add("cow_walks_lane_in_turns_run" + i);
+		}
+		return out;
+	}
+
+	/** Which run of cow_walks_lane_in_turns this is: each run's cows get their own seeds. */
+	private static final java.util.concurrent.atomic.AtomicInteger LANE_RUN = new java.util.concurrent.atomic.AtomicInteger();
 
 	/**
 	 * Space around a scene. A sheep shed takes in any tame, unhoused sheep within 48 blocks, so shed scenes stand 64 apart, or one scene's shed
@@ -1838,8 +1870,9 @@ public class FarmingsGameTests {
 		ctl.pump(level).forceRunning(true);
 		ctl.tank(level).forceChilling(true);
 		CattleEntity[] cows = new CattleEntity[4];
+		long seed = 110L + 4L * LANE_RUN.getAndIncrement();      // new cows on each run (laneTurnRuns)
 		for (int i = 0; i < cows.length; i++) {
-			cows[i] = founderAt(level, c.offset(-8 + i, -1, 0), Sex.FEMALE, 110L + i, 900, 650);
+			cows[i] = founderAt(level, c.offset(-8 + i, -1, 0), Sex.FEMALE, seed + i, 900, 650);
 			cows[i].setCalvedForDisplay(30);
 			cows[i].settle(level);
 		}
@@ -1913,6 +1946,92 @@ public class FarmingsGameTests {
 					+ ", pen " + cow.penSpot() + ", on route " + cow.onRoute() + " to " + cow.routeTarget() + " (barn " + c + ", parlor " + p + "), nav done " + cow.getNavigation().isDone() + ", fault " + ctl.fault()));
 			helper.assertTrue(!cow.onRoute() && cow.distanceToSqr(home.getX() + 0.5, home.getY() + 0.25, home.getZ() + 0.5) < 1.0,
 					Component.literal("then she walks back to her stall; at " + cow.blockPosition() + ", home " + home));
+		});
+	}
+
+	/** The way home from the parlor: the lane's waypoints reversed, from the pen entry to the barn alley cell. */
+	private static java.util.List<BlockPos> homeRoute(dev.farmings.parlor.ParlorControllerEntity ctl) {
+		java.util.List<BlockPos> out = new java.util.ArrayList<>();
+		for (dev.farmings.husbandry.lane.LanePath.Pos q : ctl.link().route()) {
+			out.add(new BlockPos(q.x(), q.y(), q.z()));
+		}
+		java.util.Collections.reverse(out);
+		return out;
+	}
+
+	/** A dry cow housed in the dairy's barn, on her own AI, for the lane-walking scenes. */
+	private static CattleEntity housedCow(GameTestHelper helper, long seed) {
+		ServerLevel level = helper.getLevel();
+		BlockPos c = helper.absolutePos(C);
+		CattleEntity cow = founderAt(level, c.offset(-8, -1, 0), Sex.FEMALE, seed, 900, 650);
+		cow.settle(level);
+		controller(helper, C).tend(level, 20);
+		helper.assertTrue(cow.stallStand() != null, Component.literal("she takes a stall in the barn"));
+		return cow;
+	}
+
+	/**
+	 * Found by cow_walks_lane_in_turns failing 2 runs in 45 (2026-12-02): a homeward cow jostled in the holding pen stood for good about a
+	 * block and a half from the first lane cell, still "walking home", and held up every later turn. Asked for a path ending within a block
+	 * of the waypoint, the pathfinder gave one ending in the pen cell she already stood in, so she never moved, and a waypoint 1.5 blocks
+	 * off does not count as reached. Pushed 1.44 back into the pen and 0.44 across (1.51 from the lane cell's centre), she now gets home
+	 * to her own barn stall.
+	 */
+	private static void homewardCowPushedOffLaneGetsHome(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos p = buildDairy(helper);
+		dev.farmings.parlor.ParlorControllerEntity ctl = (dev.farmings.parlor.ParlorControllerEntity) level.getBlockEntity(p);
+		ctl.refresh(level);
+		helper.assertTrue(ctl.linked(), Component.literal("the lane links barn and parlor"));
+		CattleEntity cow = housedCow(helper, 120L);
+		java.util.List<BlockPos> home = homeRoute(ctl);
+		BlockPos entry = home.get(0);             // the pen cell the lane leaves by
+		BlockPos lane = home.get(1);              // the first lane cell
+		int bx = entry.getX() - lane.getX();
+		int bz = entry.getZ() - lane.getZ();      // one block back, toward the pen
+		// 1.44 back from the lane cell's centre into the pen, and 0.44 across: within reach of her own pen cell's centre, so the path is done
+		cow.setPos(lane.getX() + 0.5 + 1.44 * bx + 0.44 * Math.abs(bz), lane.getY() + 0.2, lane.getZ() + 0.5 + 1.44 * bz + 0.44 * Math.abs(bx));
+		cow.walkRoute(home, null, true);
+		helper.assertTrue(cow.walkingHome(), Component.literal("she is sent home along the lane"));
+		BlockPos stall = cow.stallStand();
+		cow.setNoAi(false);
+		helper.succeedWhen(() -> helper.assertTrue(!cow.walkingHome() && cow.distanceToSqr(stall.getX() + 0.5, stall.getY() + 0.25, stall.getZ() + 0.5) < 1.0,
+				Component.literal("she gets back to her stall; at " + String.format("%.2f %.2f %.2f", cow.getX() - lane.getX() - 0.5, cow.getY() - lane.getY(), cow.getZ() - lane.getZ() - 0.5)
+						+ " from the first lane cell, walking home " + cow.walkingHome() + " to " + cow.routeTarget() + " (lane cell " + lane + "), stall " + stall + ", nav done " + cow.getNavigation().isDone())));
+	}
+
+	/**
+	 * A homeward cow pushed forward along the lane, past the waypoint she was heading for and within a block of the next, goes on from there:
+	 * she does not walk back to the one behind her.
+	 */
+	private static void homewardCowPushedAheadDoesNotTurnBack(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos p = buildDairy(helper);
+		dev.farmings.parlor.ParlorControllerEntity ctl = (dev.farmings.parlor.ParlorControllerEntity) level.getBlockEntity(p);
+		ctl.refresh(level);
+		helper.assertTrue(ctl.linked(), Component.literal("the lane links barn and parlor"));
+		CattleEntity cow = housedCow(helper, 121L);
+		java.util.List<BlockPos> home = homeRoute(ctl);
+		int k = 2;                                // a lane cell, two past the pen entry
+		BlockPos behind = home.get(k);
+		BlockPos next = home.get(k + 1);
+		BlockPos after = home.get(k + 2);
+		cow.setPos(behind.getX() + 0.5, behind.getY() + 0.2, behind.getZ() + 0.5);
+		cow.walkRoute(home, null, true);
+		helper.assertTrue(behind.equals(cow.routeTarget()), Component.literal("she heads for the lane cell she stands on, got " + cow.routeTarget()));
+		// pushed forward: 0.6 past the next waypoint, toward the one after it
+		cow.setPos(next.getX() + 0.5 + 0.6 * (after.getX() - next.getX()), next.getY() + 0.2, next.getZ() + 0.5 + 0.6 * (after.getZ() - next.getZ()));
+		cow.setNoAi(false);
+		String[] back = {null};
+		helper.succeedWhen(() -> {
+			double dx = cow.getX() - (behind.getX() + 0.5);
+			double dz = cow.getZ() - (behind.getZ() + 0.5);
+			if (back[0] == null && dx * dx + dz * dz < 1.5 * 1.5) {      // pushed to 1.6 from it
+				back[0] = "at " + String.format("%.2f %.2f", cow.getX(), cow.getZ()) + ", tick " + level.getGameTime();
+			}
+			helper.assertTrue(back[0] == null, Component.literal("she walked back to the waypoint behind her, " + back[0]));
+			BlockPos t = cow.routeTarget();
+			helper.assertTrue(t == null || home.indexOf(t) > k + 1, Component.literal("she goes on past the waypoint she was pushed to, heading for " + t));
 		});
 	}
 

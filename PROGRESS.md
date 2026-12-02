@@ -447,6 +447,14 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
   the stalls is done and none is walking in, the turn walks home together; a turn of `min(cow stalls, pen capacity)` cows, each to
   her own pen cell, is called only when no cow is in a stall, walking in or walking home. No new parts, saved fields or numbers.
   Game tests: `cows_wait_in_pen` rewritten for turns, 1 new (`cow_walks_lane_in_turns`: four cows on their own AI through two stalls).
+- Lane walk (2026-12-02, branch `lane-walk`; `cow_walks_lane_in_turns` failed 2 runs in about 45, Tim chose "merge, then fix stuck
+  cows"). A jostled cow could stand for good about 1.5 blocks from a waypoint: the path asked to end within a block of it ended where
+  she stood. Cows and sheep now path to a waypoint's own block (`moveTo` reach 0); the cow's `MilkingGoal` skips to the next waypoint
+  when she is within a block of it, ticks every tick and uses the sheep's nudge (now the shared `Unstick`, same values). The walk home
+  ends on her own barn stall (`ParlorControllerEntity.sendHome`), so the next turn waits until the last turn is back in its stalls.
+  No new parts, saved fields or numbers. Game tests: 2 new (`homeward_cow_pushed_off_lane_gets_home`,
+  `homeward_cow_pushed_ahead_does_not_turn_back`, both failing on main first); `cow_walks_lane_in_turns` now runs `FARMINGS_REPEAT`
+  copies (3 by default) with new cows each; soak 50 of 50.
 
 ## Known gaps
 - **Animal health:** Marek's sitting pose is not drawn; an orphan's double scours risk is not wired (the young keep no dam link); the

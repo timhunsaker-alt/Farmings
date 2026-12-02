@@ -313,6 +313,8 @@ public class CattleEntity extends Animal implements Wild.Animal, dev.farmings.he
 	/** Walks to the parlor stall she was sent to and stands there until she is milked (it outranks her barn stall). */
 	private static final class MilkingGoal extends net.minecraft.world.entity.ai.goal.Goal {
 		private final CattleEntity cow;
+		/** Jostled to a spot she makes no headway from, she gets a nudge, as a sheep snagged on a gate post does. */
+		private final Unstick unstick = new Unstick();
 
 		MilkingGoal(CattleEntity cow) {
 			this.cow = cow;
@@ -329,25 +331,42 @@ public class CattleEntity extends Animal implements Wild.Animal, dev.farmings.he
 			return canUse();
 		}
 
+		/** Ticked every tick: the stuck check counts by her own tick, which skipping ticks would miss. */
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		private double flat2(BlockPos w) {
+			double dx = cow.getX() - (w.getX() + 0.5);
+			double dz = cow.getZ() - (w.getZ() + 0.5);
+			return dx * dx + dz * dz;
+		}
+
 		@Override
 		public void tick() {
 			// first the lane, waypoint by waypoint
 			if (cow.route != null) {
+				// pushed forward to within a block of the next waypoint, she goes on from there and does not walk back (2026-12-02)
+				while (cow.routeIndex + 1 < cow.route.size() && flat2(cow.route.get(cow.routeIndex + 1)) < 1.0) {
+					cow.routeIndex++;
+				}
 				if (cow.routeIndex >= cow.route.size()) {
 					cow.route = null;
 					cow.routeHome = false;
 					return;
 				}
 				BlockPos w = cow.route.get(cow.routeIndex);
-				double dx = cow.getX() - (w.getX() + 0.5);
-				double dz = cow.getZ() - (w.getZ() + 0.5);
-				double d2 = dx * dx + dz * dz;
+				double d2 = flat2(w);
 				// a waypoint counts as reached within a block, or within a block and a half once the pathfinder says it is there
 				// (it stops short of a cell's centre for a cow this wide)
 				if (d2 < 1.0 || (d2 < 2.25 && cow.getNavigation().isDone())) {
 					cow.routeIndex++;
+					unstick.reset();
 				} else {
-					cow.getNavigation().moveTo(w.getX() + 0.5, w.getY() + 0.2, w.getZ() + 0.5, 1.0);
+					unstick.tick(cow, w.getX() + 0.5, w.getZ() + 0.5);
+					// a path to the waypoint's own block: one ending a block short can end where she stands, and she never moves (2026-12-02)
+					cow.getNavigation().moveTo(w.getX() + 0.5, w.getY() + 0.2, w.getZ() + 0.5, 0, 1.0);
 				}
 				return;
 			}
@@ -359,8 +378,10 @@ public class CattleEntity extends Animal implements Wild.Animal, dev.farmings.he
 			double z = stand.getZ() + 0.5;
 			double y = stand.getY() + 0.25;
 			if (cow.distanceToSqr(x, y, z) > 0.25) {
+				unstick.tick(cow, x, z);
 				cow.getNavigation().moveTo(x, y, z, 1.0);
 			} else {
+				unstick.reset();
 				cow.getNavigation().stop();
 			}
 		}
@@ -445,8 +466,8 @@ public class CattleEntity extends Animal implements Wild.Animal, dev.farmings.he
 	}
 
 	/**
-	 * Sends her along a cow lane: towards the parlor (ending on {@code penSpot} to wait) or home to the barn ({@code home}, after which her
-	 * stall goal takes her back to her stall). She starts from the waypoint nearest her, so a cow part way along does not turn back.
+	 * Sends her along a cow lane: towards the parlor (ending on {@code penSpot} to wait) or home to the barn ({@code home}; the parlor's
+	 * way home ends on her own barn stall, so she counts as walking home until she is back in it). She starts from the waypoint nearest her, so a cow part way along does not turn back.
 	 */
 	public void walkRoute(java.util.List<BlockPos> waypoints, @Nullable BlockPos penSpot, boolean home) {
 		java.util.List<dev.farmings.husbandry.lane.LanePath.Pos> ps = new java.util.ArrayList<>();

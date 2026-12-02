@@ -84,6 +84,19 @@ public class ParlorControllerEntity extends BlockEntity {
 		return out;
 	}
 
+	/**
+	 * Sends her home: back along the lane and on to her own barn stall, so she counts as walking home through the barn alley too and the
+	 * next turn is not called into the alley she is still walking (2026-12-02).
+	 */
+	private void sendHome(CattleEntity c) {
+		List<BlockPos> way = route(true);
+		BlockPos stall = c.stallStand();
+		if (stall != null && (way.isEmpty() || !way.get(way.size() - 1).equals(stall))) {
+			way.add(stall);
+		}
+		c.walkRoute(way, null, true);
+	}
+
 	/** Whether she stands in the holding pen: within a block of a pen cell's centre (the pathfinder stops short of centres for a cow). */
 	private boolean inPen(CattleEntity c) {
 		for (dev.farmings.husbandry.lane.LanePath.Pos p : link.pen()) {
@@ -275,7 +288,7 @@ public class ParlorControllerEntity extends BlockEntity {
 			}
 			if (!ready) {
 				c.setMilkingStand(null);
-				c.walkRoute(route(true), null, true);
+				sendHome(c);
 				continue;
 			}
 			taken[i] = true;
@@ -290,7 +303,7 @@ public class ParlorControllerEntity extends BlockEntity {
 				if (!canMilk(level, c.health(), litres)) {
 					fault = wasteCan(level) == null ? "NO WASTE MILK CAN" : "WASTE CAN FULL";
 					c.setMilkingStand(null);
-					c.walkRoute(route(true), null, true);
+					sendHome(c);
 				} else if (tank.room() >= litres) {
 					double fat = c.milkFatPct();
 					double protein = c.milkProteinPct();
@@ -307,7 +320,7 @@ public class ParlorControllerEntity extends BlockEntity {
 			// nothing to wait for: the cows called to the pen go home
 			for (CattleEntity c : herd) {
 				if (c.penSpot() != null) {
-					c.walkRoute(route(true), null, true);
+					sendHome(c);
 				}
 			}
 			return;
@@ -329,7 +342,7 @@ public class ParlorControllerEntity extends BlockEntity {
 			for (CattleEntity c : herd) {
 				if (standIndex(c) >= 0) {
 					c.setMilkingStand(null);
-					c.walkRoute(route(true), null, true);
+					sendHome(c);
 				}
 			}
 			inStalls = false;

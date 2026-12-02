@@ -110,10 +110,8 @@ public final class Placement {
 		private final PathfinderMob mob;
 		private final Placement p;
 		private final BooleanSupplier young;
-		/** Where it was when last checked, and how long it has made no headway: snagged on a gate post, it gets a nudge. */
-		private double lastX = Double.NaN;
-		private double lastZ = Double.NaN;
-		private int still;
+		/** Snagged on a gate post, it gets a nudge. */
+		private final Unstick unstick = new Unstick();
 
 		PlaceGoal(PathfinderMob mob, Placement p, BooleanSupplier young) {
 			this.mob = mob;
@@ -138,27 +136,6 @@ public final class Placement {
 			return true;
 		}
 
-		/** Two seconds with no headway toward (x, z): a small push that way, as a snagged animal slides off a post corner, and a fresh path. */
-		private void unstick(double x, double z) {
-			double moved = Double.isNaN(lastX) ? 1 : Math.abs(mob.getX() - lastX) + Math.abs(mob.getZ() - lastZ);
-			if (mob.tickCount % 20 != 0) {
-				return;
-			}
-			lastX = mob.getX();
-			lastZ = mob.getZ();
-			still = moved < 0.15 ? still + 1 : 0;
-			if (still >= 2) {
-				double dx = x - mob.getX();
-				double dz = z - mob.getZ();
-				double d = Math.sqrt(dx * dx + dz * dz);
-				if (d > 0.01) {
-					mob.push(dx / d * 0.25, 0.0, dz / d * 0.25);
-				}
-				mob.getNavigation().stop();
-				still = 0;
-			}
-		}
-
 		@Override
 		public void tick() {
 			if (p.route != null) {
@@ -174,7 +151,8 @@ public final class Placement {
 				if (d2 < 1.0 || (d2 < 2.25 && mob.getNavigation().isDone())) {
 					p.routeIndex++;
 				} else {
-					mob.getNavigation().moveTo(w.getX() + 0.5, w.getY() + 0.2, w.getZ() + 0.5, 1.0);
+					// a path to the waypoint's own block: one ending a block short can end where the animal stands (2026-12-02)
+					mob.getNavigation().moveTo(w.getX() + 0.5, w.getY() + 0.2, w.getZ() + 0.5, 0, 1.0);
 				}
 				return;
 			}
@@ -189,10 +167,10 @@ public final class Placement {
 			// within a block of its pen cell it is home (two blocks let a sheep stop in the gate, a block outside the pen)
 			double reach = p.target != null ? 0.36 : 1.0;
 			if (dx * dx + dz * dz > reach) {
-				unstick(x, z);
+				unstick.tick(mob, x, z);
 				mob.getNavigation().moveTo(x, at.getY() + 0.1, z, 1.0);
 			} else {
-				still = 0;
+				unstick.reset();
 				if (p.target != null) {
 					mob.getNavigation().stop();
 				}
