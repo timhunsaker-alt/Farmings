@@ -65,7 +65,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>Racehorse, day 1: a wild horse rears when the player tries it (horses.md "Taming"); hay in the corral's bait trough draws it in;
  *   it settles on hay and water for 7 real days (11,200 ticks of game time, run in full while the other sets are filmed); tamed, it is
  *   saddled and mounted; its first gallop, untrained, on the race track.</li>
- *   <li>Racehorse, race day: into the start gate beside three led-in horses (AI jockeys), the gate used from the saddle, a 402 m race
+ *   <li>Racehorse, race day: into the start gate beside two led-in horses (AI jockeys; a stall left empty beside the player), the gate used from the saddle, a 402 m race
  *   ridden, the finish post, a wave.</li>
  *   <li>Pig party: dawn, the pig barn lets its growers out to root the pasture; a sow and her litter in the farrowing crate under the
  *   heat lamp.</li>
@@ -397,7 +397,9 @@ final class FunShorts {
 			log("race track at " + c + ": formed " + gate.formed() + " " + gate.problem() + ", stalls " + gate.stalls().size() + ", lap "
 					+ (gate.shape() == null ? "-" : String.format(Locale.ROOT, "%.0f m", gate.shape().lap())) + ", distance " + gate.distance());
 			// three rivals, tame, led in later; untrained like the star (no fitness set)
-			HorseBreed[] b = {HorseBreed.THOROUGHBRED, HorseBreed.ARABIAN, HorseBreed.QUARTER_HORSE};
+			// two rivals: the gate's stalls are a block wide and a horse is 1.4, so a horse in the next stall is found from both stalls
+			// (dry1: four horses side by side, the player's went uncounted); with a stall left empty beside the player each is counted once
+			HorseBreed[] b = {HorseBreed.THOROUGHBRED, HorseBreed.ARABIAN};
 			for (int i = 0; i < b.length; i++) {
 				HorseEntity h = FarmingsClientGameTest.horse(level, b[i], Sex.MALE, 9201 + i, 4 * 365 + 100 * i);
 				h.setNoAi(false);
@@ -898,6 +900,7 @@ final class FunShorts {
 		film = name;
 		filmStart = System.nanoTime();
 		if (!wanted(name)) {
+			prep.run();     // the set-up still happens unfilmed: the steps after it count on it
 			return null;
 		}
 		drawn("before " + name);
@@ -1292,7 +1295,9 @@ final class FunShorts {
 		// the player's stall: the one nearest the gate (the gate is used from the saddle); the rivals in the next ones
 		BlockPos mine = stalls.stream().min(java.util.Comparator.comparingDouble(s -> s.distSqr(gatePos))).orElseThrow();
 		List<BlockPos> others = new ArrayList<>(stalls);
-		others.remove(mine);
+		others.sort(java.util.Comparator.comparingDouble(s -> s.distSqr(mine)));
+		others.remove(0);     // mine
+		others.remove(0);     // the stall beside mine stays empty (see trackSet)
 		Runnable leadIn = () -> server.runOnServer(srv -> {
 			for (int i = 0; i < field.size() && i < others.size(); i++) {
 				BlockPos st = others.get(i);
@@ -1311,14 +1316,21 @@ final class FunShorts {
 		face(ahead[0], g + 1.6, ahead[1], 1);     // down the track from the start: the gate is used without looking at it
 		context.waitTicks(10);
 		String name = "fun-race-1-gate";
-		Filming f = start(name, leadIn);     // the rivals led in again (off camera) after the draw wait: a loose horse wanders
-		event("start: in the gate");
-		event("in the stalls: " + server.computeOnServer(srv -> others.stream().map(st -> field.stream()
-				.filter(h -> h.blockPosition().getX() == st.getX() && h.blockPosition().getZ() == st.getZ()).map(HorseEntity::breedLabel).toList().toString()).toList().toString()));
-		context.waitTicks(6);
-		useOn(gatePos, Direction.WEST);
-		String said = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).state().toString());
-		event("gate used: " + said);
+		// off camera, after the draw wait: the rivals led in again (a loose horse wanders), and the gate used from the saddle; the gate
+		// lines its runners up as it takes them, so the film opens on the line-up and the 3 s count
+		String[] said = new String[1];
+		Filming f = start(name, () -> {
+			leadIn.run();
+			context.waitTicks(2);
+			log("in the stalls: " + server.computeOnServer(srv -> others.stream().map(st -> field.stream()
+					.filter(h -> h.blockPosition().getX() == st.getX() && h.blockPosition().getZ() == st.getZ()).map(HorseEntity::breedLabel).toList().toString()).toList().toString()));
+			useOn(gatePos, Direction.WEST);
+			context.waitTicks(2);
+			said[0] = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).state() + " | "
+					+ ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).results().replace('\n', ' '));
+			log("gate used (off camera): " + said[0]);
+		});
+		event("start: in the gate, the count running: " + said[0]);
 		int t = 0;
 		for (; t < 200 && server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).state()) != StartGateEntity.State.RUNNING; t++) {
 			context.waitTick();
