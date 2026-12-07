@@ -1370,7 +1370,7 @@ final class FunShorts {
 			log("in the stalls: " + server.computeOnServer(srv -> rivalStalls.stream().map(st -> field.stream()
 					.filter(h -> h.blockPosition().getX() == st.getX() && h.blockPosition().getZ() == st.getZ()).map(HorseEntity::breedLabel).toList().toString()).toList().toString()));
 			useOn(gatePos, Direction.WEST);
-			context.waitTicks(2);
+			context.waitTicks(12);     // the gate snaps its runners into line; the client draws them there a few ticks later (dry3 frames 0-2)
 			said[0] = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).state() + " | "
 					+ ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).results().replace('\n', ' '));
 			log("gate used (off camera): " + said[0]);
@@ -1394,7 +1394,10 @@ final class FunShorts {
 		int done = -1;
 		try {
 			for (t = 0; t < 20 * 60; t++) {
-				if (t == 50) {
+				if (t == 24) {
+					// the off seen from in front for a second; then over the shoulder and closer, clear of the rails (dry3: the far front
+					// camera ran into the inner rail as the horses left)
+					camDistance(5);
 					context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 					event("camera: over the shoulder");
 				}
@@ -1611,6 +1614,10 @@ final class FunShorts {
 		Filming f = start(name, () -> {
 			server.runOnServer(srv -> ((ParlorControllerEntity) srv.overworld().getBlockEntity(p)).pump(srv.overworld()).forceRunning(true));
 			log("the parlor's vacuum pump on");
+			// the parlor reads its pump once a second (ParlorControllerEntity.CHECK_TICKS): until its next round the readout still says
+			// NO POWER (dry3's unfilmed start line); one round, so the film opens on a parlor that knows it has power
+			context.waitTicks(ParlorControllerEntity.CHECK_TICKS + 2);
+			log("parlor after one round: " + server.computeOnServer(srv -> ((ParlorControllerEntity) srv.overworld().getBlockEntity(p)).readout(srv.overworld()).replace('\n', ' ')));
 		});
 		event("start: " + server.computeOnServer(srv -> ((ParlorControllerEntity) srv.overworld().getBlockEntity(p)).readout(srv.overworld()).replace('\n', ' ')));
 		int firstPast = -1, penned = -1;
