@@ -514,13 +514,9 @@ final class FunShorts {
 			barn.refresh(level);
 			log("pig barn at " + pb + ": " + barn.readout());
 		});
-		// the litter: born now, off camera (the farrowing itself is the mod's: litter size from the sow)
-		server.runOnServer(srv -> {
-			sow.makeDueNow();
-			sow.settle(srv.overworld());
-		});
-		context.waitTicks(40);
-		log("sow: " + server.computeOnServer(srv -> sow.readout()) + " | piglets nursing " + server.computeOnServer(srv -> sow.pigletsNursing()));
+		// the litter is born just before the piglet film (fun-pigs-2-piglets' prep): born at setup, take3's piglets had strolled off into the
+		// pasture by the time it was filmed (a piglet's barn home is its dam's crate, but the place goal skips the young: possible mod bug)
+		log("sow: " + server.computeOnServer(srv -> sow.readout()));
 	}
 
 	// ---- sheep ----
@@ -1605,11 +1601,23 @@ final class FunShorts {
 		double cx = crate.getX() + 1.6, cz = crate.getZ() - 1.4;
 		stand(cx, cz, 45, 30);
 		face(crate.getX() + 0.5, g + 0.3, crate.getZ() + 0.5, 1);
-		sideCamera(pose(crate.getX() + 3.8, g + 2.3, crate.getZ() + 2.6, crate.getX() + 0.9, g + 0.4, crate.getZ() - 0.1), 58);
+		// lower and closer on the crate's creep, where the litter is born, so the piglets read at Short size
+		sideCamera(pose(crate.getX() + 3.7, g + 1.8, crate.getZ() + 3.0, crate.getX() + 0.8, g + 0.45, crate.getZ() + 0.3), 56);
 		String n2 = "fun-pigs-2-piglets";
-		Filming f2 = start(n2);
+		Filming f2 = start(n2, () -> {
+			// the litter: born now, off camera (a time skip: the sow due now; the farrowing and the litter size are the mod's)
+			server.runOnServer(srv -> {
+				sow.makeDueNow();
+				sow.settle(srv.overworld());
+			});
+			context.waitTicks(20);
+			log("the litter, born off camera before the film: " + server.computeOnServer(srv -> sow.readout()) + " | piglets within 3 m of the sow "
+					+ server.computeOnServer(srv -> srv.overworld().getEntitiesOfClass(PigEntity.class, sow.getBoundingBox().inflate(3), x -> x.stage().piglet()).size()));
+		});
 		event("start: the sow and litter | " + server.computeOnServer(srv -> sow.readout()));
 		context.waitTicks(40);
+		still("mid");
+		event("piglets within 3 m of the sow " + server.computeOnServer(srv -> srv.overworld().getEntitiesOfClass(PigEntity.class, sow.getBoundingBox().inflate(3), x -> x.stage().piglet()).size()));
 		wave(3, 7);
 		context.waitTicks(80);
 		event("end");
