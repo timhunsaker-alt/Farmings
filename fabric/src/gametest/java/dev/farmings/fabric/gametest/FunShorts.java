@@ -1056,18 +1056,26 @@ final class FunShorts {
 	/** fun-horse-2-lure: hay in the bait trough (the player's work, off camera); the horse walks to the gate and in. Wide, from inside. */
 	private void horseLure() {
 		BlockPos gt = corralGate();
-		server.runOnServer(srv -> {
-			MusicVideo.place(star, gt.getX() + 0.5, g, gt.getZ() + 9.5, 0);
-			ServerLevel level = srv.overworld();
-			if (level.getBlockEntity(k.offset(CW / 2, 0, 3)) instanceof BaitTroughEntity b) {
-				while (b.addBlock()) {
-					// four hay bales, its fill
+		server.runOnServer(srv -> MusicVideo.place(star, gt.getX() + 0.5, g, gt.getZ() + 9.5, 0));
+		// the bait goes in after the draw wait, just before the film rolls (take1: filled before the 30 s wait, the horse was in before
+		// the film started)
+		Runnable bait = () -> {
+			server.runOnServer(srv -> {
+				MusicVideo.place(star, gt.getX() + 0.5, g, gt.getZ() + 9.5, 0);
+				star.getNavigation().stop();
+				ServerLevel level = srv.overworld();
+				if (level.getBlockEntity(k.offset(CW / 2, 0, 3)) instanceof BaitTroughEntity b) {
+					while (b.addBlock()) {
+						// four hay bales, its fill
+					}
 				}
-			}
-			CorralPostEntity p = post(level);
-			p.claim(player(srv).getUUID());
-			p.refresh(level);
-		});
+				CorralPostEntity p = post(level);
+				p.claim(player(srv).getUUID());
+				p.refresh(level);
+			});
+			log("bait in, the horse outside the gate: " + server.computeOnServer(srv -> String.format(Locale.ROOT, "%.1f m from the gate",
+					Math.sqrt(star.distanceToSqr(gt.getX() + 0.5, g, gt.getZ() + 0.5)))));
+		};
 		// the player inside the corral by the trough, watching the gate, a hay bale in hand (a wild animal doesn't run from feed)
 		double px = gt.getX() - 2.5, pz = gt.getZ() - 4.5;
 		stand(px, pz, 0, 5);
@@ -1076,7 +1084,7 @@ final class FunShorts {
 		sideCamera(pose(gt.getX() + 5.5, g + 2.6, gt.getZ() - 6.5, gt.getX() - 0.5, g + 0.8, gt.getZ() + 2), 62);
 		context.waitTicks(20);
 		String name = "fun-horse-2-lure";
-		Filming f = start(name);
+		Filming f = start(name, bait);
 		event("start: hay in the bait trough, the horse outside the gate");
 		int in = -1;
 		for (int t = 0; t < 20 * 75; t++) {
@@ -1480,11 +1488,14 @@ final class FunShorts {
 		stand(px, pz, 135, 8);
 		face(gate.getX() + 0.5, g + 0.6, gate.getZ() + 0.5, 1);
 		sideCamera(pose(gate.getX() + 8.5, g + 2.6, gate.getZ() + 1.0, gate.getX() + 2.5, g + 0.6, gate.getZ() + 1.5), 64);
-		server.runCommand("time set 23800");
-		server.runCommand("gamerule advance_time true");
-		context.waitTicks(4);
+		server.runCommand("gamerule advance_time false");     // the clock held through the draw wait (take1: dawn came during it)
 		String name = "fun-pigs-1-out";
-		Filming f = start(name);
+		Filming f = start(name, () -> {
+			server.runCommand("time set 23800");     // 10 s before dawn
+			server.runCommand("gamerule advance_time true");
+			context.waitTicks(4);
+			log("pigs out before the film: " + server.computeOnServer(srv -> (int) pigs.stream().filter(p -> p.getX() > pb.getX() + 5.6).count()));
+		});
 		event("start: dawn, the pigs in the barn | " + server.computeOnServer(srv -> ((PigBarnControllerEntity) srv.overworld().getBlockEntity(pigCtl)).readout()));
 		int outAt = -1;
 		for (int t = 0; t < 20 * 40; t++) {
