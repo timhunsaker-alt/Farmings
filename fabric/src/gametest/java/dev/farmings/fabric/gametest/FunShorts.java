@@ -386,12 +386,44 @@ final class FunShorts {
 		});
 	}
 
+	/**
+	 * The scenes' oval (FarmingsClientGameTest.raceTrack) a little bigger and 6 blocks wide, so 6 stalls: the gate's stalls are a block
+	 * wide and a horse 1.4, so three horses need a stall between each (the gate lines a horse up in the first stall from the gate that it
+	 * touches). Returns the gate.
+	 */
+	private static BlockPos track(ServerLevel level, int cx, int cz, int y) {
+		double a = 31, b = 15, w = 6;
+		int maxX = Integer.MIN_VALUE;
+		for (int x = -38; x <= 38; x++) {
+			for (int z = -22; z <= 22; z++) {
+				double px = x + 0.5, pz = z + 0.5;
+				double r = Math.hypot(px / a, pz / b);
+				double along = Math.hypot(px, pz);
+				double off = along - along / Math.max(1e-9, r);
+				BlockPos q = new BlockPos(cx + x, y - 1, cz + z);
+				if (Math.abs(off) <= w / 2) {
+					level.setBlockAndUpdate(q, dev.farmings.racing.RaceBlocks.RACE_TRACK.defaultBlockState());
+					if (z == 0) {
+						maxX = Math.max(maxX, x);
+					}
+				} else if (Math.abs(off) <= w / 2 + 1 && level.getBlockState(q.above()).isAir()) {
+					level.setBlockAndUpdate(q.above(), dev.farmings.racing.RaceBlocks.TRACK_RAIL.defaultBlockState());
+				}
+			}
+		}
+		BlockPos gate = new BlockPos(cx + maxX + 1, y - 1, cz);
+		level.setBlockAndUpdate(gate.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+		level.setBlockAndUpdate(gate, dev.farmings.racing.RaceBlocks.START_GATE.defaultBlockState());
+		level.setBlockAndUpdate(new BlockPos(cx - maxX - 2, y, cz), dev.farmings.racing.RaceBlocks.FINISH_POST.defaultBlockState());
+		return gate;
+	}
+
 	private void trackSet() {
 		server.runOnServer(srv -> {
 			ServerLevel level = srv.overworld();
 			BlockPos c = o.offset(45, 0, -45);
 			bare(level, c, -38, -22, 38, 22);
-			gatePos = FarmingsClientGameTest.raceTrack(level, c.getX(), c.getZ(), g);
+			gatePos = track(level, c.getX(), c.getZ(), g);
 			var gate = (StartGateEntity) level.getBlockEntity(gatePos);
 			gate.refresh(level);
 			log("race track at " + c + ": formed " + gate.formed() + " " + gate.problem() + ", stalls " + gate.stalls().size() + ", lap "
@@ -716,6 +748,11 @@ final class FunShorts {
 		});
 		showTwin(true);
 		hud(false);
+	}
+
+	/** How far back the game's third-person camera sits (its camera-distance attribute, set on the client's player only; 4 is the game's). */
+	private void camDistance(double blocks) {
+		context.runOnClient(client -> client.player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.CAMERA_DISTANCE).setBaseValue(blocks));
 	}
 
 	/** The game's own third-person camera (front: facing the player; back: over its shoulder). */
@@ -1296,12 +1333,17 @@ final class FunShorts {
 		BlockPos mine = stalls.stream().min(java.util.Comparator.comparingDouble(s -> s.distSqr(gatePos))).orElseThrow();
 		List<BlockPos> others = new ArrayList<>(stalls);
 		others.sort(java.util.Comparator.comparingDouble(s -> s.distSqr(mine)));
-		others.remove(0);     // mine
-		others.remove(0);     // the stall beside mine stays empty (see trackSet)
+		if (others.size() < 5) {
+			throw new AssertionError("the gate has " + others.size() + " stalls: three horses need 5 or more");
+		}
+		// the rivals in the 3rd and 5th stalls from the gate, each led in a little to the far side of its stall so it touches no stall
+		// nearer the gate (the gate enters a horse at the first stall from the gate that it touches); every other stall stays empty
+		List<BlockPos> rivalStalls = List.of(others.get(2), others.get(4));
+		double ux = Math.signum(others.get(1).getX() - mine.getX()), uz = Math.signum(others.get(1).getZ() - mine.getZ());
 		Runnable leadIn = () -> server.runOnServer(srv -> {
-			for (int i = 0; i < field.size() && i < others.size(); i++) {
-				BlockPos st = others.get(i);
-				MusicVideo.place(field.get(i), st.getX() + 0.5, g, st.getZ() + 0.5, 180);
+			for (int i = 0; i < field.size() && i < rivalStalls.size(); i++) {
+				BlockPos st = rivalStalls.get(i);
+				MusicVideo.place(field.get(i), st.getX() + 0.5 + 0.3 * ux, g, st.getZ() + 0.5 + 0.3 * uz, 180);
 				field.get(i).getNavigation().stop();
 			}
 		});
@@ -1310,7 +1352,10 @@ final class FunShorts {
 		double off = shape.offset(mine.getX() + 0.5, mine.getZ() + 0.5);
 		log(String.format(Locale.ROOT, "race: the player in stall %s, offset %.2f; fitness %.3f; rivals %s", mine, off,
 				server.computeOnServer(srv -> Double.valueOf(star.fitness())), field.stream().map(h -> h.breedLabel()).toList()));
-		thirdPerson(CameraType.THIRD_PERSON_BACK, 70);
+		// the line-up from in front: the three horses abreast facing down the track and the gate beside the player's stall (the mod's
+		// gate is one block with no moving part: the off is the horses going, after the 3 s count)
+		thirdPerson(CameraType.THIRD_PERSON_FRONT, 70);
+		camDistance(9);     // the game's own third-person camera, pulled back (the camera-distance attribute, on the client only)
 		double s0 = shape.project(mine.getX() + 0.5, mine.getZ() + 0.5);
 		double[] ahead = shape.pointAt(s0 + 8, off);
 		face(ahead[0], g + 1.6, ahead[1], 1);     // down the track from the start: the gate is used without looking at it
@@ -1322,7 +1367,7 @@ final class FunShorts {
 		Filming f = start(name, () -> {
 			leadIn.run();
 			context.waitTicks(2);
-			log("in the stalls: " + server.computeOnServer(srv -> others.stream().map(st -> field.stream()
+			log("in the stalls: " + server.computeOnServer(srv -> rivalStalls.stream().map(st -> field.stream()
 					.filter(h -> h.blockPosition().getX() == st.getX() && h.blockPosition().getZ() == st.getZ()).map(HorseEntity::breedLabel).toList().toString()).toList().toString()));
 			useOn(gatePos, Direction.WEST);
 			context.waitTicks(2);
@@ -1349,11 +1394,15 @@ final class FunShorts {
 		int done = -1;
 		try {
 			for (t = 0; t < 20 * 60; t++) {
-				if (t == 20 * 8) {
+				if (t == 50) {
+					context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+					event("camera: over the shoulder");
+				}
+				if (t == 20 * 10) {
 					context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 					event("camera: in front");
 				}
-				if (t == 20 * 16) {
+				if (t == 20 * 18) {
 					context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 					event("camera: over the shoulder");
 				}
@@ -1385,6 +1434,7 @@ final class FunShorts {
 		event("end");
 		stop(f, name);
 		log("race result: " + result.replace('\n', ';'));
+		camDistance(4);
 		if (done < 0) {
 			failed.add("race: the player's horse did not finish");
 		}
