@@ -82,6 +82,13 @@ final class FunShorts {
 	private static final String SEED = "farmings";
 	private static final int RD = Integer.parseInt(System.getenv().getOrDefault("FUN_RD", "32"));
 	private static final boolean CHECK = System.getenv("FUN_CHECK") != null && !System.getenv("FUN_CHECK").isBlank();
+	/** FUN_ONLY: a comma list of steps to run (nope, lure, settleEarly, pigs, sheep, cows, settleLate, saddle, gallop, race); unset runs all. */
+	private static final java.util.Set<String> ONLY = System.getenv("FUN_ONLY") == null || System.getenv("FUN_ONLY").isBlank() ? java.util.Set.of()
+			: java.util.Set.of(System.getenv("FUN_ONLY").split(","));
+
+	private static boolean only(String step) {
+		return ONLY.isEmpty() || ONLY.contains(step);
+	}
 	private static final float PITCH_3P = 10f;
 	private final ClientGameTestContext context;
 	private TestServerContext server;
@@ -257,18 +264,21 @@ final class FunShorts {
 			});
 			guiWidth(720);
 			drawn("the plain", 20 * 180);
-			run(this::horseNope);
-			run(this::horseLure);
-			run(this::settleEarly);
-			if (System.getenv("FUN_QUICK_TAME") == null) {
-				run(this::pigs);
-				run(this::sheep);
-				run(this::cows);
+			if (!ONLY.isEmpty()) {
+				log("FUN_ONLY: " + ONLY);
 			}
-			run(this::settleLate);
-			run(this::saddle);
-			run(this::gallop);
-			run(this::race);
+			if (only("nope")) run(this::horseNope);
+			if (only("lure")) run(this::horseLure);
+			if (only("settleEarly")) run(this::settleEarly);
+			if (System.getenv("FUN_QUICK_TAME") == null) {
+				if (only("pigs")) run(this::pigs);
+				if (only("sheep")) run(this::sheep);
+				if (only("cows")) run(this::cows);
+			}
+			if (only("settleLate")) run(this::settleLate);
+			if (only("saddle")) run(this::saddle);
+			if (only("gallop")) run(this::gallop);
+			if (only("race")) run(this::race);
 			log("corrections while filming " + correctionsFilming + ", off camera " + correctionsOff);
 			for (String r : report) {
 				log("film " + r);
@@ -463,10 +473,14 @@ final class FunShorts {
 				}
 			}
 			level.setBlockAndUpdate(at.apply(5, 1), dev.farmings.piggery.PigBarnBlocks.FARROWING_CRATE.defaultBlockState());
+			// a two-cell gateway (both pasture-gate cells, joined to the pen): eight growers through one cell jam (take2)
 			level.setBlockAndUpdate(at.apply(5, 3), dev.farmings.shed.ShedBlocks.PASTURE_GATE.defaultBlockState());
+			level.setBlockAndUpdate(at.apply(5, 4), dev.farmings.shed.ShedBlocks.PASTURE_GATE.defaultBlockState());
 			level.setBlockAndUpdate(at.apply(5, 1).above(2), dev.farmings.piggery.PigBarnBlocks.HEAT_LAMP.defaultBlockState());
 			FarmingsClientGameTest.barnPart(level, BarnParts.HAY_FEEDER, at.apply(2, 0));
-			FarmingsClientGameTest.barnPart(level, BarnParts.WATER_TROUGH, at.apply(3, 4));
+			// the drinker on the pens' far side, off the fence: by the fence (3..4, 4) its half-block top was a step onto the fence's top,
+			// and in take2 the growers went out over the fence, not through the gate (2026-12-07)
+			FarmingsClientGameTest.barnPart(level, BarnParts.WATER_TROUGH, at.apply(1, 4));
 			if (level.getBlockEntity(at.apply(5, 1).above(2)) instanceof dev.farmings.piggery.HeatLampEntity lamp) {
 				lamp.forceRunning(true);
 			}
@@ -475,7 +489,7 @@ final class FunShorts {
 					f.addBlock();
 				}
 			}
-			if (level.getBlockEntity(BigParts.owner(level, at.apply(3, 4))) instanceof TroughEntity t) {
+			if (level.getBlockEntity(BigParts.owner(level, at.apply(1, 4))) instanceof TroughEntity t) {
 				t.pourBucket();
 			}
 			// the sow: served, and (gestation run off camera: 114 days is 2.5 hours of play) farrowing now, in her crate
@@ -928,6 +942,28 @@ final class FunShorts {
 				t >= max ? " WARNING: not drawn in " + max / 20 + " s" : ""));
 	}
 
+	/** How far the client's copy of an entity is from where the server has it, m (-1: the client doesn't have it). */
+	private double clientGap(net.minecraft.world.entity.Entity e) {
+		double[] at = server.computeOnServer(srv -> new double[] {e.getX(), e.getY(), e.getZ()});
+		int id = e.getId();
+		return context.computeOnClient(c -> {
+			var ce = c.level == null ? null : c.level.getEntity(id);
+			return ce == null ? -1.0 : Math.sqrt(ce.distanceToSqr(at[0], at[1], at[2]));
+		});
+	}
+
+	/** Waits (off camera) until the client shows an entity where the server has it, held 10 ticks, at most 5 s. */
+	private void onScreen(net.minecraft.world.entity.Entity e, String what) {
+		int ok = 0, t = 0;
+		double gap = -1;
+		for (; t < 100 && ok < 10; t++) {
+			gap = clientGap(e);
+			ok = gap >= 0 && gap < 0.05 ? ok + 1 : 0;
+			context.waitTick();
+		}
+		log(String.format(Locale.ROOT, "on screen: %s after %d ticks, %.3f m off%s", what, t, gap, ok < 10 ? " WARNING: not settled" : ""));
+	}
+
 	private Filming start(String name) {
 		return start(name, () -> {});
 	}
@@ -1056,13 +1092,25 @@ final class FunShorts {
 	/** fun-horse-2-lure: hay in the bait trough (the player's work, off camera); the horse walks to the gate and in. Wide, from inside. */
 	private void horseLure() {
 		BlockPos gt = corralGate();
-		server.runOnServer(srv -> MusicVideo.place(star, gt.getX() + 0.5, g, gt.getZ() + 9.5, 0));
+		// The horse outside the gate, held still (its AI off, off camera) through the draw wait, and on the client's screen at its mark
+		// before the film rolls: take2 placed it in the prep and the client's catch-up slid it 9 m through the fence on film (2026-12-07).
+		server.runOnServer(srv -> {
+			MusicVideo.place(star, gt.getX() + 0.5, g, gt.getZ() + 9.5, 0);
+			star.setNoAi(true);
+		});
+		// the player inside the corral by the trough, watching the gate, hands empty until the bait goes in (a held hay bale tempts it in)
+		double px = gt.getX() - 2.5, pz = gt.getZ() - 4.5;
+		inHand(ItemStack.EMPTY);
+		stand(px, pz, 0, 5);
+		face(gt.getX() + 0.5, g + 1, gt.getZ() + 6, 1);
+		sideCamera(pose(gt.getX() + 5.5, g + 2.6, gt.getZ() - 6.5, gt.getX() - 0.5, g + 0.8, gt.getZ() + 2), 62);
+		onScreen(star, "the wild horse outside the gate");
 		// the bait goes in after the draw wait, just before the film rolls (take1: filled before the 30 s wait, the horse was in before
-		// the film started)
+		// the film started). Nothing is moved here: the horse's AI comes back, the trough is filled, the hay goes in hand.
 		Runnable bait = () -> {
+			double gap = clientGap(star);
 			server.runOnServer(srv -> {
-				MusicVideo.place(star, gt.getX() + 0.5, g, gt.getZ() + 9.5, 0);
-				star.getNavigation().stop();
+				star.setNoAi(false);
 				ServerLevel level = srv.overworld();
 				if (level.getBlockEntity(k.offset(CW / 2, 0, 3)) instanceof BaitTroughEntity b) {
 					while (b.addBlock()) {
@@ -1073,16 +1121,14 @@ final class FunShorts {
 				p.claim(player(srv).getUUID());
 				p.refresh(level);
 			});
-			log("bait in, the horse outside the gate: " + server.computeOnServer(srv -> String.format(Locale.ROOT, "%.1f m from the gate",
-					Math.sqrt(star.distanceToSqr(gt.getX() + 0.5, g, gt.getZ() + 0.5)))));
+			inHand(new ItemStack(Items.HAY_BLOCK));
+			log("bait in, the horse outside the gate: " + server.computeOnServer(srv -> String.format(Locale.ROOT, "%.1f m from the gate, inside %s",
+					Math.sqrt(star.distanceToSqr(gt.getX() + 0.5, g, gt.getZ() + 0.5)), post(srv.overworld()).inside(star)))
+					+ String.format(Locale.ROOT, "; on screen %.2f m from where the server has it", gap));
+			if (gap < 0 || gap > 0.3) {
+				throw new AssertionError("the horse is not at its mark on the client before the film: " + gap + " m");
+			}
 		};
-		// the player inside the corral by the trough, watching the gate, a hay bale in hand (a wild animal doesn't run from feed)
-		double px = gt.getX() - 2.5, pz = gt.getZ() - 4.5;
-		stand(px, pz, 0, 5);
-		inHand(new ItemStack(Items.HAY_BLOCK));
-		face(gt.getX() + 0.5, g + 1, gt.getZ() + 6, 1);
-		sideCamera(pose(gt.getX() + 5.5, g + 2.6, gt.getZ() - 6.5, gt.getX() - 0.5, g + 0.8, gt.getZ() + 2), 62);
-		context.waitTicks(20);
 		String name = "fun-horse-2-lure";
 		Filming f = start(name, bait);
 		event("start: hay in the bait trough, the horse outside the gate");
@@ -1494,13 +1540,39 @@ final class FunShorts {
 			server.runCommand("time set 23800");     // 10 s before dawn
 			server.runCommand("gamerule advance_time true");
 			context.waitTicks(4);
-			log("pigs out before the film: " + server.computeOnServer(srv -> (int) pigs.stream().filter(p -> p.getX() > pb.getX() + 5.6).count()));
+			log("pigs out before the film: " + server.computeOnServer(srv -> (int) pigs.stream().filter(p -> p.getX() > pb.getX() + 6.4).count()));
 		});
 		event("start: dawn, the pigs in the barn | " + server.computeOnServer(srv -> ((PigBarnControllerEntity) srv.overworld().getBlockEntity(pigCtl)).readout()));
 		int outAt = -1;
+		java.util.Map<Integer, Integer> highSaid = new java.util.HashMap<>();
+		int[] overFence = {0};
 		for (int t = 0; t < 20 * 40; t++) {
+			if (t % 2 == 0) {
+				// any pig off the ground (take2: one rose 2 blocks over the fence, one hung over it 1.4 s): where, on what, how fast
+				int tt = t;
+				for (String h : server.computeOnServer(srv -> {
+					List<String> out = new ArrayList<>();
+					for (PigEntity p : pigs) {
+						if (p.getY() > g + 0.6 && tt - highSaid.getOrDefault(p.getId(), -99) >= 10) {
+							overFence[0]++;
+							highSaid.put(p.getId(), tt);
+							BlockPos b = p.blockPosition();
+							var v = p.getDeltaMovement();
+							out.add(String.format(Locale.ROOT, "HIGH pig %d %s at %.2f, %.2f, %.2f (barn +%.2f, +%.2f, %.2f up) onGround %s, v %.2f %.2f %.2f, in %s, under %s, nav %s, hurtTime %d, health %.1f, jumping %s",
+									p.getId(), p.breed(), p.getX(), p.getY(), p.getZ(), p.getX() - pb.getX(), p.getZ() - pb.getZ(), p.getY() - g, p.onGround(),
+									v.x, v.y, v.z, srv.overworld().getBlockState(b).getBlock().getName().getString(),
+									srv.overworld().getBlockState(b.below()).getBlock().getName().getString(),
+									p.getNavigation().getPath() == null ? "none" : p.getNavigation().getPath().getEndNode(),
+									p.hurtTime, p.getHealth(), p.getJumpControl() != null && p.getDeltaMovement().y > 0.2));
+						}
+					}
+					return out;
+				})) {
+					event(h);
+				}
+			}
 			if (t % 10 == 0) {
-				int n = server.computeOnServer(srv -> (int) pigs.stream().filter(p -> p.getX() > pb.getX() + 5.6).count());
+				int n = server.computeOnServer(srv -> (int) pigs.stream().filter(p -> p.getX() > pb.getX() + 6.4).count());
 				if (n > 0 && outAt < 0) {
 					outAt = t;
 					event("the first pig out");
@@ -1524,6 +1596,9 @@ final class FunShorts {
 		server.runCommand("gamerule advance_time false");
 		if (outAt < 0) {
 			failed.add("pigs: none went out");
+		}
+		if (overFence[0] > 0) {
+			failed.add("pigs: " + overFence[0] + " sightings of a pig off the ground (over the fence, not through the gate)");
 		}
 		// the litter in the crate: the player at the crate's side
 		BlockPos crate = pb.offset(5, 0, 1);
