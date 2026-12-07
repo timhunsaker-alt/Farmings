@@ -1324,6 +1324,14 @@ final class FunShorts {
 			context.waitTick();
 		}
 		event("the gate opens (after " + t + " ticks)");
+		int runners = server.computeOnServer(srv -> {
+			String r = ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).results();
+			return r.split("\\(", -1).length - 1;     // one "(breed)" a runner
+		});
+		event("runners at the off: " + runners);
+		if (runners < 1 + field.size()) {
+			log("WARNING: only " + runners + " runners at the off (want " + (1 + field.size()) + ")");
+		}
 		context.getInput().holdKey(k -> k.keyUp);
 		context.getInput().holdKey(k -> k.keySprint);
 		int done = -1;
