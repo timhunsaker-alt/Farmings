@@ -1,0 +1,1597 @@
+package dev.farmings.fabric.gametest;
+
+import dev.farmings.FarmingsBlocks;
+import dev.farmings.FarmingsEntities;
+import dev.farmings.barn.BarnControllerEntity;
+import dev.farmings.barn.BarnParts;
+import dev.farmings.barn.TroughEntity;
+import dev.farmings.corral.BaitTroughEntity;
+import dev.farmings.corral.CorralPostEntity;
+import dev.farmings.entity.CattleEntity;
+import dev.farmings.entity.HorseEntity;
+import dev.farmings.entity.PigEntity;
+import dev.farmings.entity.SheepEntity;
+import dev.farmings.genetics.Sex;
+import dev.farmings.husbandry.CattleBreed;
+import dev.farmings.husbandry.HorseBreed;
+import dev.farmings.husbandry.PigBreed;
+import dev.farmings.husbandry.SheepBreed;
+import dev.farmings.parlor.ParlorControllerEntity;
+import dev.farmings.parlor.ParlorParts;
+import dev.farmings.piggery.PigBarnControllerEntity;
+import dev.farmings.racing.StartGateEntity;
+import dev.farmings.shearing.ShearingStandEntity;
+import dev.farmings.shed.ShedControllerEntity;
+import dev.wildcatter.multiblock.BigParts;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.GraphicsPreset;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * {@code funShorts} (FARMINGS_ONLY=funShorts): the fun Shorts (Tim, 2026-12-07): the character in frame, reacting, on real mechanics only.
+ * One generated world (the music videos' seed, its plains), every set on one levelled plain so all stay inside the simulation distance and
+ * keep running while another is filmed. The player plays in survival; every action is the game's own (the use key's interaction on an
+ * animal or block, held movement keys while riding, jumps and arm swings); nothing is teleported or set while a film rolls.
+ * <ol>
+ *   <li>Racehorse, day 1: a wild horse rears when the player tries it (horses.md "Taming"); hay in the corral's bait trough draws it in;
+ *   it settles on hay and water for 7 real days (11,200 ticks of game time, run in full while the other sets are filmed); tamed, it is
+ *   saddled and mounted; its first gallop, untrained, on the race track.</li>
+ *   <li>Racehorse, race day: into the start gate beside three led-in horses (AI jockeys), the gate used from the saddle, a 402 m race
+ *   ridden, the finish post, a wave.</li>
+ *   <li>Pig party: dawn, the pig barn lets its growers out to root the pasture; a sow and her litter in the farrowing crate under the
+ *   heat lamp.</li>
+ *   <li>Shearing day: a year's fleece on ten Merino ewes; the shearing stand calls them one at a time and they walk out bald; the wool
+ *   table fills and the fleeces spill on the ground.</li>
+ *   <li>Cows to milking: the parlor calls its turn, the herd walks the lane to the holding pen on its own, past the player waving them on.</li>
+ * </ol>
+ * Machine power is the films' usual stand-in ({@code forceRunning}): the milking pump, tank chiller, heat lamp and shearing stand run as
+ * if powered. FUN_FILMS picks films by name (comma list; the actions still run, unfilmed). FUN_CHECK=1 takes stills instead of filming.
+ * FUN_RD sets the render distance (32 by default, the most). Logs: {@code [fun] event <film> <what> at <s> s} (video seconds) and per
+ * film the server corrections while it rolled ("moved wrongly" / "moved too quickly": the target is 0).
+ */
+final class FunShorts {
+	private static final String SEED = "farmings";
+	private static final int RD = Integer.parseInt(System.getenv().getOrDefault("FUN_RD", "32"));
+	private static final boolean CHECK = System.getenv("FUN_CHECK") != null && !System.getenv("FUN_CHECK").isBlank();
+	private static final float PITCH_3P = 10f;
+	private final ClientGameTestContext context;
+	private TestServerContext server;
+	/** The plain's origin (its middle), y the ground's first air. */
+	private BlockPos o;
+	private int g;
+	private String film = "";
+	private long filmStart;
+	private final List<String> failed = new ArrayList<>();
+	private final List<String> report = new ArrayList<>();
+
+	FunShorts(ClientGameTestContext context) {
+		this.context = context;
+	}
+
+	private static void log(String line) {
+		System.out.println("[fun] " + line);
+	}
+
+	private void event(String what) {
+		log(String.format(Locale.ROOT, "event %s %s at %.2f s", film, what, (System.nanoTime() - filmStart) / 1e9));
+	}
+
+	private static boolean wanted(String name) {
+		String only = System.getenv("FUN_FILMS");
+		if (only == null || only.isBlank()) {
+			return true;
+		}
+		for (String s : only.split(",")) {
+			if (!s.isBlank() && name.startsWith(s.trim())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// ---- corrections (as the episode films count them) ----
+
+	static volatile boolean filmingNow;
+	static volatile int correctionsFilming, correctionsOff, correctionsThisFilm;
+	private static boolean correctionsHooked;
+
+	private static void correctionsHook() {
+		if (correctionsHooked) {
+			return;
+		}
+		correctionsHooked = true;
+		var ctx = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
+		var a = new org.apache.logging.log4j.core.appender.AbstractAppender("fun-corrections", null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+			@Override
+			public void append(org.apache.logging.log4j.core.LogEvent e) {
+				String m = e.getMessage() == null ? "" : e.getMessage().getFormattedMessage();
+				if (m.contains("moved wrongly") || m.contains("moved too quickly")) {
+					if (filmingNow) {
+						correctionsFilming++;
+						correctionsThisFilm++;
+					} else {
+						correctionsOff++;
+					}
+				}
+			}
+		};
+		a.start();
+		ctx.getConfiguration().getRootLogger().addAppender(a, null, null);
+		ctx.updateLoggers();
+	}
+
+	// ---- the run ----
+
+	void run() {
+		correctionsHook();
+		hooks();
+		context.runOnClient(client -> {
+			client.options.renderDistance().set(RD);
+			client.options.simulationDistance().set(Math.min(RD, 16));
+			client.options.graphicsPreset().set(GraphicsPreset.FANCY);
+			client.options.renderDistance().set(RD);     // the preset resets it
+			client.options.particles().set(ParticleStatus.ALL);
+			client.options.cloudStatus().set(CloudStatus.FANCY);
+			client.options.entityDistanceScaling().set(5.0);
+			client.options.fov().set(70);
+			client.options.bobView().set(false);
+			client.options.menuBackgroundBlurriness().set(0);
+			client.options.pauseOnLostFocus = false;
+			client.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+		});
+		context.getInput().resizeWindow(1440, 810);
+		try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setSeed(SEED);
+			s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+		}).create()) {
+			server = world.getServer();
+			context.waitTicks(40);
+			server.runCommand("gamerule advance_time false");
+			server.runCommand("gamerule advance_weather false");
+			server.runCommand("gamerule spawn_mobs false");
+			server.runCommand("gamerule show_advancement_messages false");
+			server.runCommand("time set 1000");
+			server.runCommand("weather clear");
+			server.runCommand("difficulty peaceful");
+			server.runCommand("gamemode spectator @p");
+			hud(false);
+			BlockPos plains = server.computeOnServer(srv -> {
+				var r = srv.overworld().findClosestBiome3d(h -> h.is(ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("plains"))),
+						new BlockPos(0, 64, 0), 6400, 32, 64);
+				return r == null ? new BlockPos(0, 64, 0) : r.getFirst();
+			});
+			// a site 300-900 blocks from the plains' first point (away from the earlier Farmings films' sets on this seed: milk and
+			// cheese armor 60 W / 170 N, the dairy short 160 E), where the middle and every set's spot are plains, dry and fairly flat
+			int[] site = server.computeOnServer(srv -> {
+				ServerLevel level = srv.overworld();
+				int[][] spots = {{0, 0}, {-70, -60}, {45, -45}, {-75, 30}, {-15, 35}, {70, 50}, {-90, -70}, {90, 70}, {-90, 70}, {90, -70}};
+				// the best site: the most of its spots plains (green grass), then the flattest; no water at any spot
+				int[] best = {plains.getX() + 420, plains.getZ() + 380};
+				int bestScore = -1;
+				String bestWhy = "none";
+				for (int r = 300; r <= 900; r += 50) {
+					for (int a = 0; a < 360; a += 15) {
+						int cx = plains.getX() + (int) Math.round(r * Math.cos(Math.toRadians(a)));
+						int cz = plains.getZ() + (int) Math.round(r * Math.sin(Math.toRadians(a)));
+						int plainsSpots = 0;
+						boolean dry = true;
+						int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+						for (int[] sp : spots) {
+							BlockPos q = new BlockPos(cx + sp[0], 70, cz + sp[1]);
+							var b = level.getBiome(q);
+							if (b.is(net.minecraft.world.level.biome.Biomes.PLAINS) || b.is(net.minecraft.world.level.biome.Biomes.SUNFLOWER_PLAINS)) {
+								plainsSpots++;
+							}
+							int y = MusicVideo.surface(level, cx + sp[0], cz + sp[1]);
+							lo = Math.min(lo, y);
+							hi = Math.max(hi, y);
+							dry &= !MusicVideo.wet(level, cx + sp[0], cz + sp[1]);
+						}
+						if (!dry) {
+							continue;
+						}
+						int score = plainsSpots * 100 - Math.min(99, hi - lo);
+						if (score > bestScore) {
+							bestScore = score;
+							best = new int[] {cx, cz};
+							bestWhy = "r " + r + " a " + a + ", " + plainsSpots + " of " + spots.length + " spots plains, ground " + lo + ".." + hi;
+						}
+					}
+				}
+				log("site: " + best[0] + "," + best[1] + " (" + bestWhy + ")");
+				return best;
+			});
+			int ox = site[0], oz = site[1];
+			server.runCommand("tp @p " + ox + " 180 " + oz);
+			context.waitTicks(100);
+			log(String.format(Locale.ROOT, "render distance %d (asked %d), simulation %d, heap max %d MB", context.computeOnClient(c -> c.options.renderDistance().get()),
+					RD, context.computeOnClient(c -> c.options.simulationDistance().get()), Runtime.getRuntime().maxMemory() / (1024 * 1024)));
+			plain(ox, oz);
+			corralSet();
+			trackSet();
+			pigSet();
+			sheepSet();
+			dairySet();
+			trees();
+			context.waitTicks(40);
+			server.runOnServer(srv -> MusicVideo.discardItems(srv.overworld(), o, 120));
+			stand(o.getX() + 0.5, o.getZ() + 0.5, 0, 5);     // on the ground first: survival in mid-air is a fall
+			server.runCommand("gamemode survival @p");
+			context.waitTicks(5);
+			if (server.computeOnServer(srv -> !player(srv).isAlive())) {
+				throw new AssertionError("the player died at setup");
+			}
+			server.runOnServer(srv -> {
+				ServerPlayer p = player(srv);
+				p.getInventory().clearContent();
+				p.setHealth(p.getMaxHealth());
+			});
+			guiWidth(720);
+			drawn("the plain", 20 * 180);
+			run(this::horseNope);
+			run(this::horseLure);
+			run(this::settleEarly);
+			if (System.getenv("FUN_QUICK_TAME") == null) {
+				run(this::pigs);
+				run(this::sheep);
+				run(this::cows);
+			}
+			run(this::settleLate);
+			run(this::saddle);
+			run(this::gallop);
+			run(this::race);
+			log("corrections while filming " + correctionsFilming + ", off camera " + correctionsOff);
+			for (String r : report) {
+				log("film " + r);
+			}
+			log(failed.isEmpty() ? "fun shorts: every step ok" : "fun shorts: FAILED " + failed);
+		} finally {
+			showTwin(false);
+			spin = Float.NaN;
+			context.runOnClient(client -> {
+				client.setCameraEntity(client.player);
+				client.options.setCameraType(CameraType.FIRST_PERSON);
+				client.options.fov().set(70);
+			});
+		}
+	}
+
+	private void run(Runnable step) {
+		try {
+			step.run();
+		} catch (RuntimeException | AssertionError ex) {
+			log("FAILED step: " + ex);
+			ex.printStackTrace();
+			failed.add(String.valueOf(ex.getMessage()));
+			filmingNow = false;
+			context.getInput().releaseKey(k -> k.keyUp);
+			context.getInput().releaseKey(k -> k.keySprint);
+		}
+	}
+
+	private static ServerPlayer player(net.minecraft.server.MinecraftServer srv) {
+		return srv.getPlayerList().getPlayers().get(0);
+	}
+
+	// ---- the ground ----
+
+	/** The whole plain levelled at its middle's ground: 190 x 150 blocks, easing back to the land over 20; grass and a few flowers. */
+	private void plain(int ox, int oz) {
+		server.runOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			g = Math.max(MusicVideo.surface(level, ox, oz), level.getSeaLevel() + 2);
+			o = new BlockPos(ox, g, oz);
+			MusicVideo.pad(level, ox - 95, oz - 75, ox + 95, oz + 75, g, 20, 24);
+			MusicVideo.meadow(level, ox - 120, oz - 100, ox + 120, oz + 100, 707, 0.12, 0.02);
+			for (var m : level.getEntitiesOfClass(Mob.class, new AABB(o).inflate(140, 60, 140))) {
+				m.discard();
+			}
+			log("plain at " + o + " biome " + level.getBiome(o).getRegisteredName());
+		});
+	}
+
+	/** Clears a rectangle (relative to o) of plants: the sets stand on bare grass. */
+	private static void bare(ServerLevel level, BlockPos at, int x0, int z0, int x1, int z1) {
+		for (int x = x0; x <= x1; x++) {
+			for (int z = z0; z <= z1; z++) {
+				BlockPos p = at.offset(x, 0, z);
+				if (!level.getBlockState(p).isAir() && level.getBlockState(p).canBeReplaced()) {
+					level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+				}
+			}
+		}
+	}
+
+	private void trees() {
+		List<int[]> spots = MusicVideo.ring(o.getX() - 95, o.getZ() - 75, o.getX() + 95, o.getZ() + 75, 6, 13, 708);
+		String[] kinds = {"oak", "birch", "fancy_oak", "oak"};
+		int i = 0;
+		for (int[] s : spots) {
+			int y = server.computeOnServer(srv -> MusicVideo.surface(srv.overworld(), s[0], s[1]));
+			try {
+				server.runCommand("place feature minecraft:" + kinds[i++ % kinds.length] + " " + s[0] + " " + y + " " + s[1]);
+			} catch (RuntimeException | AssertionError ex) {
+				log("no tree at " + s[0] + "," + s[1]);
+			}
+		}
+	}
+
+	// ---- the sets ----
+	// Corral north-west, race track north-east, pig barn south-west, sheep shed south, dairy south-east.
+
+	private BlockPos k;          // the corral's north-west corner
+	private HorseEntity star;    // the player's horse, wild at first
+	private BlockPos gatePos;    // the race track's start gate
+	private final List<HorseEntity> field = new ArrayList<>();
+
+	private static final int CW = 16, CD = 14;
+
+	private BlockPos corralGate() {
+		return k.offset(CW / 2, 0, CD);
+	}
+
+	private void corralSet() {
+		server.runOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			k = o.offset(-70, 0, -60);
+			bare(level, k, -4, -4, CW + 4, CD + 4);
+			MusicVideo.fence(level, k, 0, 0, CW, CD);
+			// two one-way gates side by side: a horse (1.4 blocks wide) does not fit through one
+			for (int dx = 0; dx <= 1; dx++) {
+				level.setBlockAndUpdate(corralGate().offset(dx, 0, 0), dev.farmings.corral.CorralBlocks.CORRAL_GATE.defaultBlockState()
+						.setValue(dev.farmings.corral.CorralGateBlock.FACING, Direction.NORTH));
+			}
+			level.setBlockAndUpdate(k.offset(1, 0, 1), dev.farmings.corral.CorralBlocks.CORRAL_POST.defaultBlockState());
+			level.setBlockAndUpdate(k.offset(CW / 2, 0, 3), dev.farmings.corral.CorralBlocks.BAIT_TROUGH.defaultBlockState());
+			FarmingsClientGameTest.barnPart(level, BarnParts.WATER_TROUGH, k.offset(CW / 2 + 3, 0, 5));
+			if (level.getBlockEntity(BigParts.owner(level, k.offset(CW / 2 + 3, 0, 5))) instanceof TroughEntity t) {
+				t.pourBucket();
+			}
+			// the wild horse: a Quarter Horse stallion, 4 years old, grazing south of the corral
+			star = FarmingsClientGameTest.horse(level, HorseBreed.QUARTER_HORSE, Sex.MALE, 9101, 4 * 365);
+			star.setWild(true);
+			star.setNoAi(false);
+			BlockPos gt = corralGate();
+			MusicVideo.place(star, gt.getX() + 0.5, g, gt.getZ() + 9.5, 180);
+			log("corral at " + k + "; the wild horse: " + star.breedLabel() + " " + star.sex() + " wild " + star.isWild() + ", fitness " + star.fitness());
+		});
+	}
+
+	private void trackSet() {
+		server.runOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			BlockPos c = o.offset(45, 0, -45);
+			bare(level, c, -38, -22, 38, 22);
+			gatePos = FarmingsClientGameTest.raceTrack(level, c.getX(), c.getZ(), g);
+			var gate = (StartGateEntity) level.getBlockEntity(gatePos);
+			gate.refresh(level);
+			log("race track at " + c + ": formed " + gate.formed() + " " + gate.problem() + ", stalls " + gate.stalls().size() + ", lap "
+					+ (gate.shape() == null ? "-" : String.format(Locale.ROOT, "%.0f m", gate.shape().lap())) + ", distance " + gate.distance());
+			// three rivals, tame, led in later; untrained like the star (no fitness set)
+			HorseBreed[] b = {HorseBreed.THOROUGHBRED, HorseBreed.ARABIAN, HorseBreed.QUARTER_HORSE};
+			for (int i = 0; i < b.length; i++) {
+				HorseEntity h = FarmingsClientGameTest.horse(level, b[i], Sex.MALE, 9201 + i, 4 * 365 + 100 * i);
+				h.setNoAi(false);
+				MusicVideo.place(h, c.getX() - 4.5 + 3 * i, g, c.getZ() + 0.5, 90);     // in the infield
+				field.add(h);
+			}
+		});
+	}
+
+	// ---- pigs ----
+
+	private BlockPos pb;         // the pig barn's origin (the scene's layout)
+	private BlockPos pigCtl;
+	private final List<PigEntity> pigs = new ArrayList<>();
+	private PigEntity sow;
+
+	private void pigSet() {
+		server.runOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			pb = o.offset(-75, 0, 30);
+			bare(level, pb, -3, -6, 22, 12);
+			java.util.function.BiFunction<Integer, Integer, BlockPos> at = (x, z) -> pb.offset(x, 0, z);
+			MusicVideo.fence(level, pb, 5, -4, 20, 9);     // the pasture, east of the pens
+			pigCtl = at.apply(1, 2);
+			level.setBlockAndUpdate(pigCtl, dev.farmings.piggery.PigBarnBlocks.PIG_BARN_CONTROLLER.defaultBlockState());
+			for (int x = 2; x <= 4; x++) {
+				for (int z = 1; z <= 3; z++) {
+					level.setBlockAndUpdate(at.apply(x, z), dev.farmings.piggery.PigBarnBlocks.SLATTED_FLOOR.defaultBlockState());
+				}
+			}
+			level.setBlockAndUpdate(at.apply(5, 1), dev.farmings.piggery.PigBarnBlocks.FARROWING_CRATE.defaultBlockState());
+			level.setBlockAndUpdate(at.apply(5, 3), dev.farmings.shed.ShedBlocks.PASTURE_GATE.defaultBlockState());
+			level.setBlockAndUpdate(at.apply(5, 1).above(2), dev.farmings.piggery.PigBarnBlocks.HEAT_LAMP.defaultBlockState());
+			FarmingsClientGameTest.barnPart(level, BarnParts.HAY_FEEDER, at.apply(2, 0));
+			FarmingsClientGameTest.barnPart(level, BarnParts.WATER_TROUGH, at.apply(3, 4));
+			if (level.getBlockEntity(at.apply(5, 1).above(2)) instanceof dev.farmings.piggery.HeatLampEntity lamp) {
+				lamp.forceRunning(true);
+			}
+			if (level.getBlockEntity(at.apply(2, 0)) instanceof dev.farmings.barn.FeederEntity f) {
+				for (int i = 0; i < 4; i++) {
+					f.addBlock();
+				}
+			}
+			if (level.getBlockEntity(BigParts.owner(level, at.apply(3, 4))) instanceof TroughEntity t) {
+				t.pourBucket();
+			}
+			// the sow: served, and (gestation run off camera: 114 days is 2.5 hours of play) farrowing now, in her crate
+			sow = FarmingsClientGameTest.pig(level, PigBreed.LARGE_WHITE, Sex.FEMALE, 9301, 500);
+			sow.setNoAi(false);
+			MusicVideo.place(sow, pb.getX() + 5.5, g, pb.getZ() + 1.5, 90);
+			PigEntity boar = FarmingsClientGameTest.pig(level, PigBreed.DUROC, Sex.MALE, 9302, 500);
+			sow.startHeatForDisplay();
+			sow.sureConceptionForTest();
+			sow.conceive(boar.genome(), boar.genes(), level.getGameTime());
+			boar.discard();
+			sow.setDueInForTest(2);
+			// eight growers, 5 months old: Large White, Duroc, Berkshire, Hampshire as the breeds come
+			PigBreed[] breeds = PigBreed.values();
+			for (int i = 0; i < 8; i++) {
+				PigEntity p = FarmingsClientGameTest.pig(level, breeds[i % breeds.length], i % 2 == 0 ? Sex.FEMALE : Sex.MALE, 9310 + i, 150 + 5 * i);
+				p.setNoAi(false);
+				MusicVideo.place(p, pb.getX() + 2.5 + i % 3, g, pb.getZ() + 1.5 + (i / 3) % 3, i * 40);
+				pigs.add(p);
+			}
+			var barn = (PigBarnControllerEntity) level.getBlockEntity(pigCtl);
+			barn.refresh(level);
+			log("pig barn at " + pb + ": " + barn.readout());
+		});
+		// the litter: born now, off camera (the farrowing itself is the mod's: litter size from the sow)
+		server.runOnServer(srv -> {
+			sow.makeDueNow();
+			sow.settle(srv.overworld());
+		});
+		context.waitTicks(40);
+		log("sow: " + server.computeOnServer(srv -> sow.readout()) + " | piglets nursing " + server.computeOnServer(srv -> sow.pigletsNursing()));
+	}
+
+	// ---- sheep ----
+
+	private BlockPos sh;         // the sheep set's origin (the sheep farm scene's layout)
+	private BlockPos shedPos;
+	private BlockPos standPos;
+	private BlockPos tablePos;
+	private final List<SheepEntity> flock = new ArrayList<>();
+
+	private void sheepSet() {
+		server.runOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			sh = o.offset(-15, 0, 35);
+			bare(level, sh, -3, -6, 24, 12);
+			int cx = sh.getX(), cz = sh.getZ(), y = g;
+			shedPos = new BlockPos(cx + 1, y, cz + 2);
+			standPos = new BlockPos(cx + 5, y, cz - 1);
+			tablePos = new BlockPos(cx + 4, y, cz - 1);
+			level.setBlockAndUpdate(shedPos, dev.farmings.shed.ShedBlocks.SHED_CONTROLLER.defaultBlockState());
+			for (int x = cx + 2; x <= cx + 5; x++) {
+				for (int z = cz + 1; z <= cz + 4; z++) {
+					level.setBlockAndUpdate(new BlockPos(x, y, z), dev.farmings.shed.ShedBlocks.SHEEP_PEN.defaultBlockState());
+				}
+			}
+			MusicVideo.fence(level, sh, 6, -2, 20, 8);
+			level.setBlockAndUpdate(new BlockPos(cx + 6, y, cz + 1), dev.farmings.shed.ShedBlocks.LAMBING_PEN.defaultBlockState());
+			level.setBlockAndUpdate(new BlockPos(cx + 6, y, cz + 3), dev.farmings.shed.ShedBlocks.PASTURE_GATE.defaultBlockState());
+			FarmingsClientGameTest.barnPart(level, BarnParts.HAY_FEEDER, new BlockPos(cx + 2, y, cz));
+			FarmingsClientGameTest.barnPart(level, BarnParts.WATER_TROUGH, new BlockPos(cx + 3, y, cz + 5));
+			level.setBlockAndUpdate(new BlockPos(cx + 5, y, cz), dev.farmings.shearing.ShearingBlocks.CATCHING_PEN.defaultBlockState());
+			level.setBlockAndUpdate(standPos, dev.farmings.shearing.ShearingBlocks.SHEARING_STAND.defaultBlockState());
+			level.setBlockAndUpdate(tablePos, dev.farmings.shearing.ShearingBlocks.WOOL_TABLE.defaultBlockState());
+			if (level.getBlockEntity(new BlockPos(cx + 2, y, cz)) instanceof dev.farmings.barn.FeederEntity f) {
+				for (int i = 0; i < 4; i++) {
+					f.addBlock();
+				}
+			}
+			if (level.getBlockEntity(BigParts.owner(level, new BlockPos(cx + 3, y, cz + 5))) instanceof TroughEntity t) {
+				t.pourBucket();
+			}
+			// ten Merino ewes, not in lamb, a year's fleece on each (365 days since they were last shorn)
+			for (int i = 0; i < 10; i++) {
+				SheepEntity s = FarmingsClientGameTest.sheep(level, SheepBreed.MERINO, Sex.FEMALE, 9401 + i, 700 + 40 * i);
+				s.setNoAi(false);
+				s.setFleeceDaysForTest(365);
+				MusicVideo.place(s, cx + 8.5 + (i % 5) * 2.2, y, cz + 1.5 + (i / 5) * 3, i * 37);
+				s.assignShed(shedPos, null);
+				flock.add(s);
+			}
+			var shed = (ShedControllerEntity) level.getBlockEntity(shedPos);
+			shed.refresh(level);
+			var stand = (ShearingStandEntity) level.getBlockEntity(standPos);
+			stand.refresh(level);
+			log("sheep shed at " + shedPos + ": " + shed.readout() + " | stand: " + stand.readout());
+		});
+	}
+
+	// ---- the dairy ----
+
+	private BlockPos barnCtl;
+	private BlockPos parlorCtl;
+	private int laneX;
+	private final List<CattleEntity> cows = new ArrayList<>();
+
+	private void dairySet() {
+		server.runOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			int cx = o.getX() + 70, cz = o.getZ() + 50;
+			int y = g;
+			barnCtl = new BlockPos(cx, y + 1, cz);
+			parlorCtl = new BlockPos(cx, y + 1, cz - 24);
+			bare(level, new BlockPos(cx, y, cz), -30, -32, 8, 10);
+			for (int x = cx - 24; x <= cx + 4; x++) {
+				for (int z = cz - 30; z <= cz + 6; z++) {
+					boolean pit = x >= cx && x <= cx + 1 && z >= cz - 1 && z <= cz + 1;
+					boolean concrete = z >= cz - 6 || x >= cx - 7;
+					if (!pit && concrete) {
+						level.setBlockAndUpdate(new BlockPos(x, y - 1, z), Blocks.STONE.defaultBlockState());
+					}
+					for (int h = 0; h < 6; h++) {
+						level.setBlock(new BlockPos(x, y + h, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+					}
+				}
+			}
+			FarmingsClientGameTest.buildBarn(level, barnCtl, 4);
+			BlockPos p = parlorCtl;
+			int fl = y;
+			level.setBlock(p, FarmingsBlocks.PARLOR_CONTROLLER.defaultBlockState(), Block.UPDATE_ALL);
+			FarmingsClientGameTest.parlorPart(level, ParlorParts.BULK_TANK, new BlockPos(p.getX() + 1, fl, p.getZ()));
+			int xp = p.getX() - 5;
+			FarmingsClientGameTest.parlorPart(level, ParlorParts.VACUUM_PUMP, new BlockPos(xp, fl, p.getZ()));
+			for (int x = xp + 1; x <= p.getX(); x++) {
+				FarmingsClientGameTest.parlorPart(level, ParlorParts.MILK_LINE, new BlockPos(x, fl, p.getZ()));
+			}
+			for (int x = xp + 1; x < p.getX(); x++) {
+				FarmingsClientGameTest.parlorPart(level, ParlorParts.MILKING_UNIT, new BlockPos(x, p.getY(), p.getZ()));
+				FarmingsClientGameTest.parlorPart(level, ParlorParts.PARLOR_STALL, new BlockPos(x, fl, p.getZ() + 1));
+				FarmingsClientGameTest.parlorPart(level, ParlorParts.HOLDING_PEN, new BlockPos(x, fl, p.getZ() + 3));
+				FarmingsClientGameTest.parlorPart(level, ParlorParts.HOLDING_PEN, new BlockPos(x, fl, p.getZ() + 4));
+			}
+			laneX = cx - 3;
+			for (int z = p.getZ() + 5; z <= cz - 2; z++) {
+				FarmingsClientGameTest.parlorPart(level, ParlorParts.COW_LANE, new BlockPos(laneX, fl, z));
+			}
+			var barn = (BarnControllerEntity) level.getBlockEntity(barnCtl);
+			barn.refresh(level);
+			var parlor = (ParlorControllerEntity) level.getBlockEntity(p);
+			parlor.refresh(level);
+			parlor.tank(level).forceChilling(true);     // the vacuum pump stays off until the lane film starts: no milking before it
+			CattleBreed[] breeds = {CattleBreed.HOLSTEIN, CattleBreed.JERSEY, CattleBreed.HOLSTEIN, CattleBreed.BROWN_SWISS, CattleBreed.HOLSTEIN,
+					CattleBreed.JERSEY, CattleBreed.HOLSTEIN, CattleBreed.HOLSTEIN};
+			for (int i = 0; i < breeds.length; i++) {
+				CattleEntity cow = FarmingsEntities.CATTLE.create(level, EntitySpawnReason.COMMAND);
+				cow.initFounder(breeds[i], Sex.FEMALE, 9501L + i, 900 + 60 * i, breeds[i].matureWeightKg, level.getGameTime());
+				cow.setCalvedForDisplay(30 + 5 * i);
+				cow.setPos(cx - 12 + (i % 4) * 2 + 0.5, y + 0.2, cz + (i < 4 ? 0.5 : -0.5));
+				cow.settle(level);
+				level.addFreshEntity(cow);
+				cows.add(cow);
+			}
+			barn.tend(level, 20);
+			log("dairy: barn " + barn.formed() + " at " + barnCtl + ", parlor " + parlor.formed() + " " + parlor.fault() + " at " + p + ", lane x " + laneX + " z "
+					+ (p.getZ() + 5) + ".." + (cz - 2));
+		});
+	}
+
+	// ---- client hooks: the turning body, the twin, toasts ----
+
+	private static volatile float spin = Float.NaN;
+	private static float spinLast;
+	private static boolean hooked;
+
+	private void hooks() {
+		if (hooked) {
+			return;
+		}
+		hooked = true;
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			float s = spin;
+			if (!Float.isNaN(s) && client.player != null) {
+				var p = client.player;
+				p.yBodyRotO = spinLast;
+				p.yHeadRotO = spinLast;
+				p.yBodyRot = s;
+				p.yHeadRot = s;
+				spinLast = s;
+			}
+			followPlayer(client);
+			if (filmingNow) {
+				client.gui.toastManager().clear();
+			}
+		});
+	}
+
+	private static volatile net.minecraft.client.player.RemotePlayer twin;
+	private static final int TWIN_ID = -4343;
+	private static final EquipmentSlot[] TWIN_SLOTS = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+			EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+	/** The player's double, drawn for the side camera (the game never draws the local player for another camera entity). */
+	private static void followPlayer(net.minecraft.client.Minecraft client) {
+		var d = twin;
+		var p = client.player;
+		if (d == null || p == null) {
+			return;
+		}
+		d.xo = d.xOld = d.getX();
+		d.yo = d.yOld = d.getY();
+		d.zo = d.zOld = d.getZ();
+		d.setPos(p.getX(), p.getY(), p.getZ());
+		d.setYRot(p.getYRot());
+		d.setXRot(p.getXRot());
+		d.setYHeadRot(p.getYHeadRot());
+		d.setYBodyRot(p.yBodyRot);
+		d.setShiftKeyDown(p.isShiftKeyDown());
+		for (EquipmentSlot slot : TWIN_SLOTS) {
+			ItemStack want = p.getItemBySlot(slot);
+			if (!ItemStack.matches(want, d.getItemBySlot(slot))) {
+				d.setItemSlot(slot, want.copy());
+			}
+		}
+	}
+
+	private void showTwin(boolean on) {
+		context.runOnClient(client -> {
+			if (twin != null) {
+				if (client.level != null) {
+					client.level.removeEntity(TWIN_ID, Entity.RemovalReason.DISCARDED);
+				}
+				twin = null;
+			}
+			if (on) {
+				var me = client.player.getGameProfile();
+				java.util.UUID id = me.id();
+				long x = 0x5a5a5a5a5a5a5a5aL;     // the same bits flipped in both halves: the same default skin
+				var d = new net.minecraft.client.player.RemotePlayer(client.level, new com.mojang.authlib.GameProfile(
+						new java.util.UUID(id.getMostSignificantBits() ^ x, id.getLeastSignificantBits() ^ x), me.name()));
+				d.setId(TWIN_ID);
+				var p = client.player;
+				d.snapTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot());
+				client.level.addEntity(d);
+				twin = d;
+				followPlayer(client);
+			}
+		});
+	}
+
+	// ---- cameras ----
+
+	private net.minecraft.world.entity.decoration.ArmorStand cam;
+
+	/** The camera's eye at (x, y, z) looking at (tx, ty, tz): {x, y, z, yaw, pitch}. */
+	private static double[] pose(double x, double y, double z, double tx, double ty, double tz) {
+		double dx = tx - x, dy = ty - y, dz = tz - z;
+		return new double[] {x, y, z, Math.toDegrees(Math.atan2(-dx, dz)), -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)))};
+	}
+
+	/** A fixed side camera (a client-only armor stand the client films from), the player drawn by its twin. */
+	private void sideCamera(double[] p, int fov) {
+		context.runOnClient(client -> {
+			cam = new net.minecraft.world.entity.decoration.ArmorStand(client.level, p[0], p[1], p[2]);
+			client.options.setCameraType(CameraType.FIRST_PERSON);
+			client.options.fov().set(fov);
+			client.setCameraEntity(cam);
+			double eye = cam.getEyeHeight();
+			cam.setPos(p[0], p[1] - eye, p[2]);
+			cam.xo = cam.xOld = p[0];
+			cam.yo = cam.yOld = p[1] - eye;
+			cam.zo = cam.zOld = p[2];
+			cam.setYRot((float) p[3]);
+			cam.setXRot((float) p[4]);
+			cam.yRotO = (float) p[3];
+			cam.xRotO = (float) p[4];
+			cam.setYHeadRot((float) p[3]);
+			cam.yHeadRotO = (float) p[3];
+			cam.setYBodyRot((float) p[3]);
+			cam.yBodyRotO = (float) p[3];
+		});
+		showTwin(true);
+		hud(false);
+	}
+
+	/** The game's own third-person camera (front: facing the player; back: over its shoulder). */
+	private void thirdPerson(CameraType type, int fov) {
+		showTwin(false);
+		context.runOnClient(client -> {
+			client.setCameraEntity(client.player);
+			client.options.setCameraType(type);
+			client.options.fov().set(fov);
+		});
+		cam = null;
+		hud(false);
+	}
+
+	private void hud(boolean show) {
+		context.runOnClient(client -> {
+			if (client.gui.hud.isHidden() == show) {
+				client.gui.hud.toggle();
+			}
+		});
+	}
+
+	private void guiWidth(int units) {
+		context.runOnClient(client -> {
+			int scale = Math.max(1, Math.round(client.getWindow().getWidth() / (float) units));
+			client.options.guiScale().set(scale);
+			client.resizeGui();
+		});
+		context.waitTicks(2);
+	}
+
+	private void hideCursor() {
+		context.runOnClient(client -> org.lwjgl.sdl.SDLMouse.SDL_HideCursor());
+	}
+
+	// ---- the player ----
+
+	/** The player teleported (off camera, both sides) to (x, z) on the ground, looking yaw/pitch. */
+	private void stand(double x, double z, float yaw, float pitch) {
+		spin = Float.NaN;
+		server.runCommand(String.format(Locale.ROOT, "tp @p %.3f %d %.3f %.2f %.2f", x, g, z, yaw, pitch));
+		context.runOnClient(client -> {
+			var p = client.player;
+			p.snapTo(x, g, z, yaw, pitch);
+			p.setYHeadRot(yaw);
+			p.setYBodyRot(yaw);
+			p.setDeltaMovement(Vec3.ZERO);
+		});
+		context.waitTicks(3);
+	}
+
+	/** The view turned (client side: the local player's rotation is its own) to face (tx, ty, tz) over {@code ticks}. */
+	private void face(double tx, double ty, double tz, int ticks) {
+		float[] from = context.computeOnClient(client -> new float[] {client.player.getYRot(), client.player.getXRot()});
+		double[] to = context.computeOnClient(client -> {
+			var e = client.player.getEyePosition();
+			return pose(e.x, e.y, e.z, tx, ty, tz);
+		});
+		double turn = Math.IEEEremainder(to[3] - from[0], 360);
+		for (int t = 1; t <= ticks; t++) {
+			double s = t / (double) ticks;
+			s = s * s * (3 - 2 * s);
+			float y = (float) (from[0] + turn * s), x = (float) (from[1] + (to[4] - from[1]) * s);
+			context.runOnClient(client -> {
+				client.player.setYRot(y);
+				client.player.setXRot(x);
+				client.player.setYHeadRot(y);
+			});
+			context.waitTick();
+		}
+	}
+
+	/** Arm swings (a wave), {@code n} of them {@code every} ticks apart. */
+	private void wave(int n, int every) {
+		for (int i = 0; i < n; i++) {
+			context.runOnClient(client -> {
+				client.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+				if (twin != null) {
+					twin.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+				}
+			});
+			context.waitTicks(every);
+		}
+	}
+
+	private void jump() {
+		context.getInput().pressKey(k -> k.keyJump);
+		context.waitTick();
+	}
+
+	private void inHand(ItemStack stack) {
+		server.runOnServer(srv -> {
+			ServerPlayer p = player(srv);
+			p.getInventory().setItem(0, stack);
+			p.getInventory().setSelectedSlot(0);
+		});
+		context.waitTicks(3);
+	}
+
+	/** The use key's work on an entity (as the crosshair on it would do), and the arm swings. */
+	private void useOn(Entity target) {
+		int id = target.getId();
+		context.runOnClient(client -> {
+			Entity e = client.level.getEntity(id);
+			if (e == null) {
+				log("useOn: entity " + id + " not on the client");
+				return;
+			}
+			var hit = new net.minecraft.world.phys.EntityHitResult(e, e.position().add(0, e.getBbHeight() * 0.6, 0));
+			client.gameMode.interact(client.player, e, hit, InteractionHand.MAIN_HAND);
+			client.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+			if (twin != null) {
+				twin.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+			}
+		});
+		context.waitTick();
+	}
+
+	/** The use key on a block's face (as the crosshair on it would do). */
+	private void useOn(BlockPos pos, Direction face) {
+		context.runOnClient(client -> {
+			Vec3 at = Vec3.atCenterOf(pos).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+			var hit = new net.minecraft.world.phys.BlockHitResult(at, face, pos, false);
+			client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
+			client.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
+		});
+		context.waitTick();
+	}
+
+	// ---- films ----
+
+	/** A still mid-film, in a stills check only. */
+	private void still(String suffix) {
+		if (CHECK && wanted(film)) {
+			context.takeScreenshot(TestScreenshotOptions.of(film + "_" + suffix).withSize(2880, 1620).withDestinationDir(STILLS).disableCounterPrefix());
+		}
+	}
+
+	private static final java.nio.file.Path STILLS = java.nio.file.Path.of("../../scene-videos/fun-check").toAbsolutePath().normalize();
+
+	/** Waits until the world in view is drawn: chunks arrived and every visible section compiled, held 20 ticks (at most 60 s). */
+	private void drawn(String why) {
+		drawn(why, 600);
+	}
+
+	private void drawn(String why, int max) {
+		long t0 = System.nanoTime();
+		int expected = (int) (0.85 * Math.PI * RD * RD);
+		int last = -1, same = 0, ok = 0, t = 0, chunks = 0;
+		for (; t < max; t++) {
+			int[] s = context.computeOnClient(c -> {
+				int uncompiled = 0, visible = 0;
+				for (var sec : c.levelRenderer.visibleSections()) {
+					visible++;
+					if (sec.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED) {
+						uncompiled++;
+					}
+				}
+				boolean built = uncompiled * 100 <= visible && visible > 0 && c.levelRenderer.hasRenderedAllSections()
+						&& c.levelRenderer.sectionRenderDispatcher().getCompileQueueSize() == 0;
+				return new int[] {c.level == null ? 0 : c.level.getChunkSource().getLoadedChunksCount(), built ? 1 : 0};
+			});
+			chunks = s[0];
+			same = s[0] == last ? same + 1 : 0;
+			last = s[0];
+			ok = (s[0] >= expected || same >= 200) && s[1] == 1 ? ok + 1 : 0;
+			if (ok >= 20) {
+				break;
+			}
+			context.waitTick();
+		}
+		log(String.format(Locale.ROOT, "drawn %s: %d ticks, %.1f s, %d chunks (expected %d)%s", why, t, (System.nanoTime() - t0) / 1e9, chunks, expected,
+				t >= max ? " WARNING: not drawn in " + max / 20 + " s" : ""));
+	}
+
+	private Filming start(String name) {
+		return start(name, () -> {});
+	}
+
+	/** {@code prep} runs after the draw wait, just before the film starts (off camera: puts an animal back on its mark). */
+	private Filming start(String name, Runnable prep) {
+		film = name;
+		filmStart = System.nanoTime();
+		if (!wanted(name)) {
+			return null;
+		}
+		drawn("before " + name);
+		prep.run();
+		hideCursor();
+		if (CHECK) {
+			context.takeScreenshot(TestScreenshotOptions.of(name).withSize(2880, 1620).withDestinationDir(STILLS).disableCounterPrefix());
+			filmStart = System.nanoTime();
+			return null;
+		}
+		correctionsThisFilm = 0;
+		Filming f = context.computeOnClient(client -> Filming.start(client, name));
+		filmingNow = true;
+		filmStart = System.nanoTime();
+		context.waitTicks(10);     // a lead-in
+		return f;
+	}
+
+	private void stop(Filming f, String name) {
+		if (!wanted(name)) {
+			return;
+		}
+		if (CHECK) {
+			context.takeScreenshot(TestScreenshotOptions.of(name + "_end").withSize(2880, 1620).withDestinationDir(STILLS).disableCounterPrefix());
+			return;
+		}
+		context.waitTicks(10);
+		filmingNow = false;
+		double secs = (System.nanoTime() - filmStart) / 1e9;
+		if (f != null) {
+			f.stop();
+		}
+		int rd = context.computeOnClient(c -> c.options.renderDistance().get());
+		String line = String.format(Locale.ROOT, "%s: %.1f s by the clock, corrections %d, render distance %d", name, secs, correctionsThisFilm, rd);
+		report.add(line);
+		log("filmed " + line);
+		if (correctionsThisFilm > 0) {
+			log("WARNING: " + correctionsThisFilm + " server corrections while filming " + name + ": the film fails");
+		}
+	}
+
+	/** {@code ticks} of the world going on, with {@code each} run every tick (its tick number given). */
+	private void hold(int ticks, java.util.function.IntConsumer each) {
+		for (int t = 0; t < ticks; t++) {
+			each.accept(t);
+			context.waitTick();
+		}
+	}
+
+	private boolean wild() {
+		return server.computeOnServer(srv -> star.isWild());
+	}
+
+	private double settled() {
+		return server.computeOnServer(srv -> star.settledDays());
+	}
+
+	private CorralPostEntity post(ServerLevel level) {
+		return (CorralPostEntity) level.getBlockEntity(k.offset(1, 0, 1));
+	}
+
+	// ---- 1. racehorse, day 1 ----
+
+	/** fun-horse-1-nope: side on, the player beside the wild horse tries to get on; it rears (twice); a shrug of a jump and a wave. */
+	private void horseNope() {
+		BlockPos gt = corralGate();
+		double hx = gt.getX() + 0.5, hz = gt.getZ() + 9.5;
+		server.runOnServer(srv -> {
+			MusicVideo.place(star, hx, g, hz, 90);     // off camera: the horse where the set wants it, facing east
+			star.getNavigation().stop();
+		});
+		double px = hx, pz = hz + 2.2;      // the player south of the horse's middle, facing north to it
+		stand(px, pz, 180, 8);
+		face(hx, g + 1.2, hz, 1);
+		sideCamera(pose(px + 5.2, g + 2.0, pz - 0.4, px - 0.2, g + 1.1, pz - 1.1), 60);
+		context.waitTicks(20);
+		String name = "fun-horse-1-nope";
+		Filming f = start(name, () -> {
+			server.runOnServer(srv -> {
+				MusicVideo.place(star, hx, g, hz, 90);
+				star.getNavigation().stop();
+			});
+			context.waitTicks(4);
+		});
+		event("start: the player beside the wild horse, side on");
+		event(server.computeOnServer(srv -> String.format(Locale.ROOT, "horse at %.1f %.1f %.1f (alive %s, removed %s), player at %.1f %.1f %.1f",
+				star.getX(), star.getY(), star.getZ(), star.isAlive(), star.isRemoved(), player(srv).getX(), player(srv).getY(), player(srv).getZ())));
+		event(context.computeOnClient(c -> {
+			var e = c.level.getEntity(star.getId());
+			return e == null ? "the client has no horse" : String.format(Locale.ROOT, "client horse at %.1f %.1f %.1f, invisible %s", e.getX(), e.getY(), e.getZ(), e.isInvisible());
+		}));
+		// one try, at once (the hook): a wild horse walks off from a player without feed, so the try comes before it does
+		context.waitTicks(4);
+		for (int i = 0; i < 1; i++) {
+			face(server.computeOnServer(srv -> star.getX()), g + 1.2, server.computeOnServer(srv -> star.getZ()), 2);
+			event("use on the wild horse (try " + (i + 1) + ")");
+			event(String.format(Locale.ROOT, "the horse %.2f m from the player", (double) server.computeOnServer(srv -> (double) star.distanceTo(player(srv)))));
+			useOn(star);
+			context.waitTicks(6);
+			still("use" + (i + 1));
+			event("wild " + wild() + ", vehicle " + server.computeOnServer(srv -> String.valueOf(player(srv).getVehicle())));
+			context.waitTicks(50);     // it rears, and walks off
+			still("off");
+		}
+		face(px + 5.2, g + 1.8, pz - 0.4, 8);     // to the camera
+		event("turns to the camera");
+		jump();
+		context.waitTicks(14);
+		wave(3, 7);
+		event("waves");
+		context.waitTicks(30);
+		event("end");
+		stop(f, name);
+	}
+
+	/** fun-horse-2-lure: hay in the bait trough (the player's work, off camera); the horse walks to the gate and in. Wide, from inside. */
+	private void horseLure() {
+		BlockPos gt = corralGate();
+		server.runOnServer(srv -> {
+			MusicVideo.place(star, gt.getX() + 0.5, g, gt.getZ() + 9.5, 0);
+			ServerLevel level = srv.overworld();
+			if (level.getBlockEntity(k.offset(CW / 2, 0, 3)) instanceof BaitTroughEntity b) {
+				while (b.addBlock()) {
+					// four hay bales, its fill
+				}
+			}
+			CorralPostEntity p = post(level);
+			p.claim(player(srv).getUUID());
+			p.refresh(level);
+		});
+		// the player inside the corral by the trough, watching the gate, a hay bale in hand (a wild animal doesn't run from feed)
+		double px = gt.getX() - 2.5, pz = gt.getZ() - 4.5;
+		stand(px, pz, 0, 5);
+		inHand(new ItemStack(Items.HAY_BLOCK));
+		face(gt.getX() + 0.5, g + 1, gt.getZ() + 6, 1);
+		sideCamera(pose(gt.getX() + 5.5, g + 2.6, gt.getZ() - 6.5, gt.getX() - 0.5, g + 0.8, gt.getZ() + 2), 62);
+		context.waitTicks(20);
+		String name = "fun-horse-2-lure";
+		Filming f = start(name);
+		event("start: hay in the bait trough, the horse outside the gate");
+		int in = -1;
+		for (int t = 0; t < 20 * 75; t++) {
+			if (t % 10 == 0 && in < 0 && server.computeOnServer(srv -> {
+				CorralPostEntity p = post(srv.overworld());
+				p.refresh(srv.overworld());
+				return p.inside(star);
+			})) {
+				in = t;
+				event("the horse is inside the corral");
+			}
+			if (in >= 0 && t == in + 30) {
+				wave(3, 7);
+			}
+			if (in >= 0 && t > in + 100) {
+				break;
+			}
+			context.waitTick();
+		}
+		event("end");
+		stop(f, name);
+		inHand(ItemStack.EMPTY);
+		if (in < 0) {
+			throw new AssertionError("the wild horse did not come into the corral in 75 s: " + server.computeOnServer(srv -> post(srv.overworld()).readout(srv.overworld())));
+		}
+		log("corral: " + server.computeOnServer(srv -> post(srv.overworld()).readout(srv.overworld())));
+	}
+
+	/** One settling clip: the corral from outside, the horse at its hay, the player leaning on the fence. */
+	private void settleClip(String name, int ticks) {
+		BlockPos gt = corralGate();
+		double px = gt.getX() + 3.5, pz = gt.getZ() + 1.6;
+		stand(px, pz, 180, 10);
+		double[] m = server.computeOnServer(srv -> new double[] {star.getX(), star.getZ()});
+		face(m[0], g + 1, m[1], 1);
+		sideCamera(pose(px + 4.5, g + 2.4, pz + 3.5, (px + m[0]) / 2, g + 1.0, (pz + m[1]) / 2), 62);
+		context.waitTicks(10);
+		Filming f = start(name);
+		event(String.format(Locale.ROOT, "start: day %.2f of 7, wild %s", settled(), wild()));
+		hold(ticks, t -> {
+			if (t == ticks / 2) {
+				wave(2, 7);
+			}
+		});
+		event(String.format(Locale.ROOT, "end: day %.2f of 7, wild %s", settled(), wild()));
+		stop(f, name);
+	}
+
+	/** fun-horse-3a-settle: day 0 in the corral. The 7 days run on in game time while the other sets are filmed. */
+	private void settleEarly() {
+		server.runCommand("time set 2000");
+		settleClip("fun-horse-3a-settle", 120);
+		log("corral after the first clip: " + server.computeOnServer(srv -> post(srv.overworld()).readout(srv.overworld())));
+	}
+
+	/** fun-horse-3b-settle (mid-way) and fun-horse-3c-tamed (the tick it is tamed, filmed from just before). */
+	private void settleLate() {
+		if (CHECK && System.getenv("FUN_QUICK_TAME") != null) {
+			// stills checks only (never in a take): skip the 7 days to check the saddle, gallop and race steps
+			server.runOnServer(srv -> star.tame(player(srv).getUUID()));
+			log("CHECK ONLY: tamed by FUN_QUICK_TAME");
+			return;
+		}
+		server.runCommand("time set 9000");
+		double d = settled();
+		log(String.format(Locale.ROOT, "corral, back from the other sets: day %.2f of 7, wild %s | %s", d, wild(),
+				server.computeOnServer(srv -> post(srv.overworld()).readout(srv.overworld()))));
+		if (wild() && !server.computeOnServer(srv -> post(srv.overworld()).inside(star))) {
+			throw new AssertionError("the horse is not in the corral: nothing to settle");
+		}
+		if (wild() && d < 6.0) {
+			settleClip("fun-horse-3b-settle", 100);
+		}
+		// wait (unfilmed) for the last 0.3 days, then film the tick it is tamed
+		for (int t = 0; t < 20 * 900 && wild() && settled() < 6.8; t++) {
+			context.waitTick();
+			if (t % 1200 == 0) {
+				log(String.format(Locale.ROOT, "settling: day %.2f of 7", settled()));
+			}
+		}
+		if (!wild()) {
+			log("WARNING: tamed before the tamed clip started");
+		}
+		server.runCommand("time set 11500");     // the evening: the day the horse is tamed ends golden
+		BlockPos gt = corralGate();
+		double px = gt.getX() + 3.5, pz = gt.getZ() + 1.6;
+		stand(px, pz, 180, 10);
+		double[] m = server.computeOnServer(srv -> new double[] {star.getX(), star.getZ()});
+		face(m[0], g + 1, m[1], 1);
+		sideCamera(pose(px + 4.5, g + 2.4, pz + 3.5, (px + m[0]) / 2, g + 1.0, (pz + m[1]) / 2), 62);
+		context.waitTicks(10);
+		String name = "fun-horse-3c-tamed";
+		Filming f = start(name);
+		event(String.format(Locale.ROOT, "start: day %.2f of 7", settled()));
+		int tamedAt = -1;
+		for (int t = 0; t < 20 * 90; t++) {
+			if (tamedAt < 0 && !wild()) {
+				tamedAt = t;
+				event("TAMED: owner " + server.computeOnServer(srv -> String.valueOf(star.getOwner())) + " | "
+						+ server.computeOnServer(srv -> post(srv.overworld()).readout(srv.overworld())));
+				jump();
+			}
+			if (tamedAt >= 0 && t == tamedAt + 14) {
+				wave(4, 6);
+			}
+			if (tamedAt >= 0 && t > tamedAt + 80) {
+				break;
+			}
+			context.waitTick();
+		}
+		event("end");
+		stop(f, name);
+		if (tamedAt < 0) {
+			throw new AssertionError(String.format(Locale.ROOT, "not tamed: day %.2f of 7", settled()));
+		}
+	}
+
+	/** fun-horse-4-saddle: in the corral, the saddle on (the use key, a saddle in hand), then up (the use key, empty-handed). */
+	private void saddle() {
+		double[] h = server.computeOnServer(srv -> {
+			star.getNavigation().stop();
+			return new double[] {star.getX(), star.getZ()};
+		});
+		// the horse where it stands; the player 1.6 blocks south of it
+		server.runOnServer(srv -> MusicVideo.place(star, h[0], g, h[1], 90));
+		double px = h[0], pz = h[1] + 1.6;
+		stand(px, pz, 180, 15);
+		face(h[0], g + 1.0, h[1], 1);
+		inHand(new ItemStack(Items.SADDLE));
+		sideCamera(pose(px + 4.6, g + 2.1, pz + 1.2, px - 0.3, g + 1.0, pz - 0.9), 60);
+		context.waitTicks(10);
+		String name = "fun-horse-4-saddle";
+		Filming f = start(name, () -> {
+			server.runOnServer(srv -> {
+				MusicVideo.place(star, h[0], g, h[1], 90);
+				star.getNavigation().stop();
+			});
+			context.waitTicks(4);
+		});
+		event("start: saddle in hand");
+		context.waitTicks(16);
+		useOn(star);
+		event("saddle: " + server.computeOnServer(srv -> star.getItemBySlot(EquipmentSlot.SADDLE).getHoverName().getString()));
+		context.waitTicks(30);
+		inHand(ItemStack.EMPTY);
+		useOn(star);
+		context.waitTicks(4);
+		boolean up = server.computeOnServer(srv -> player(srv).getVehicle() == star);
+		event("mounted " + up);
+		context.waitTicks(20);
+		wave(3, 7);
+		context.waitTicks(30);
+		event("end");
+		stop(f, name);
+		if (!up) {
+			throw new AssertionError("not mounted");
+		}
+	}
+
+	/** Steers the ridden horse toward the track's centre line (offset {@code off}) {@code ahead} m on: the rider's own view. */
+	private void steer(dev.farmings.husbandry.racing.TrackShape shape, double off, double ahead, float pitch) {
+		context.runOnClient(client -> {
+			var p = client.player;
+			if (p == null) {
+				return;
+			}
+			double s = shape.project(p.getX(), p.getZ());
+			double[] aim = shape.pointAt(s + ahead, off);
+			float yaw = (float) Math.toDegrees(Math.atan2(-(aim[0] - p.getX()), aim[1] - p.getZ()));
+			float now = p.getYRot();
+			float d = (float) Math.IEEEremainder(yaw - now, 360);
+			p.setYRot(now + Math.max(-6f, Math.min(6f, d)));
+			p.setXRot(pitch);
+		});
+	}
+
+	/** Off camera: the player and the horse to a spot on the track (both teleported, dismounted first), mounted again. */
+	private void mountAt(double x, double z, float yaw) {
+		server.runOnServer(srv -> player(srv).stopRiding());
+		context.waitTicks(3);
+		server.runOnServer(srv -> {
+			MusicVideo.place(star, x, g, z, yaw);
+			star.getNavigation().stop();
+		});
+		stand(x, z, yaw, 8);
+		server.runOnServer(srv -> player(srv).startRiding(star));
+		context.waitTicks(10);
+		context.runOnClient(client -> {
+			client.player.setYRot(yaw);
+			client.player.setXRot(8);
+		});
+		context.waitTicks(10);
+	}
+
+	/** fun-horse-5-gallop: its first gallop, untrained, along the track's far straight, the camera in front of the rider. */
+	private void gallop() {
+		var shape = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).shape());
+		// the far (west) end of the back straight, running counter-clockwise (as races run)
+		double s0 = shape.project(gatePos.getX() - 40, gatePos.getZ() - 14);
+		double[] a = shape.pointAt(s0, 0), b = shape.pointAt(s0 + 4, 0);
+		float yaw = (float) Math.toDegrees(Math.atan2(-(b[0] - a[0]), b[1] - a[1]));
+		mountAt(a[0], a[1], yaw);
+		log(String.format(Locale.ROOT, "gallop: fitness %.3f before", (Object) server.computeOnServer(srv -> Double.valueOf(star.fitness()))));
+		thirdPerson(CameraType.THIRD_PERSON_FRONT, 60);
+		context.waitTicks(10);
+		String name = "fun-horse-5-gallop";
+		Filming f = start(name);
+		event("start: mounted on the track");
+		context.waitTicks(10);
+		context.getInput().holdKey(k -> k.keyUp);
+		event("forward");
+		try {
+			for (int t = 0; t < 20 * 9; t++) {
+				if (t == 20) {
+					context.getInput().holdKey(k -> k.keySprint);
+					event("sprint (gallop)");
+				}
+				steer(shape, 0, 7, 6);
+				if (t % 20 == 0) {
+					event(String.format(Locale.ROOT, "pace %.1f m/s, galloped %.0f m", server.computeOnServer(srv -> Double.valueOf(star.syncedPace())),
+							server.computeOnServer(srv -> Double.valueOf(star.gallopedM()))));
+				}
+				context.waitTick();
+			}
+		} finally {
+			context.getInput().releaseKey(k -> k.keySprint);
+			context.getInput().releaseKey(k -> k.keyUp);
+		}
+		event("keys released");
+		hold(40, t -> steer(shape, 0, 7, 6));
+		wave(3, 7);
+		context.waitTicks(20);
+		event("end");
+		stop(f, name);
+		log(String.format(Locale.ROOT, "gallop: fitness %.3f after, galloped %.0f m", server.computeOnServer(srv -> Double.valueOf(star.fitness())),
+				server.computeOnServer(srv -> Double.valueOf(star.gallopedM()))));
+	}
+
+	// ---- 2. race day ----
+
+	/**
+	 * fun-race-1-gate: the three rivals led into the gate (off camera), the player rides into the inside stall and uses the gate from the
+	 * saddle; the count, the gate opens, a 402 m race ridden (the camera over the shoulder, then in front, then over the shoulder), the
+	 * finish. fun-race-2-post: at the finish post, off the horse, a wave.
+	 */
+	private void race() {
+		// rest first: a horse walked 30 s counts its galloped metres again from nothing (horses.md "Within a run")
+		server.runOnServer(srv -> player(srv).stopRiding());
+		context.waitTicks(20 * 32);
+		var shape = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).shape());
+		List<BlockPos> stalls = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).stalls());
+		log("stalls " + stalls + " (gate at " + gatePos + ")");
+		// the player's stall: the one nearest the gate (the gate is used from the saddle); the rivals in the next ones
+		BlockPos mine = stalls.stream().min(java.util.Comparator.comparingDouble(s -> s.distSqr(gatePos))).orElseThrow();
+		List<BlockPos> others = new ArrayList<>(stalls);
+		others.remove(mine);
+		Runnable leadIn = () -> server.runOnServer(srv -> {
+			for (int i = 0; i < field.size() && i < others.size(); i++) {
+				BlockPos st = others.get(i);
+				MusicVideo.place(field.get(i), st.getX() + 0.5, g, st.getZ() + 0.5, 180);
+				field.get(i).getNavigation().stop();
+			}
+		});
+		leadIn.run();
+		mountAt(mine.getX() + 0.5, mine.getZ() + 0.5, 180);
+		double off = shape.offset(mine.getX() + 0.5, mine.getZ() + 0.5);
+		log(String.format(Locale.ROOT, "race: the player in stall %s, offset %.2f; fitness %.3f; rivals %s", mine, off,
+				server.computeOnServer(srv -> Double.valueOf(star.fitness())), field.stream().map(h -> h.breedLabel()).toList()));
+		thirdPerson(CameraType.THIRD_PERSON_BACK, 70);
+		double s0 = shape.project(mine.getX() + 0.5, mine.getZ() + 0.5);
+		double[] ahead = shape.pointAt(s0 + 8, off);
+		face(ahead[0], g + 1.6, ahead[1], 1);     // down the track from the start: the gate is used without looking at it
+		context.waitTicks(10);
+		String name = "fun-race-1-gate";
+		Filming f = start(name, leadIn);     // the rivals led in again (off camera) after the draw wait: a loose horse wanders
+		event("start: in the gate");
+		event("in the stalls: " + server.computeOnServer(srv -> others.stream().map(st -> field.stream()
+				.filter(h -> h.blockPosition().getX() == st.getX() && h.blockPosition().getZ() == st.getZ()).map(HorseEntity::breedLabel).toList().toString()).toList().toString()));
+		context.waitTicks(6);
+		useOn(gatePos, Direction.WEST);
+		String said = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).state().toString());
+		event("gate used: " + said);
+		int t = 0;
+		for (; t < 200 && server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).state()) != StartGateEntity.State.RUNNING; t++) {
+			context.waitTick();
+		}
+		event("the gate opens (after " + t + " ticks)");
+		context.getInput().holdKey(k -> k.keyUp);
+		context.getInput().holdKey(k -> k.keySprint);
+		int done = -1;
+		try {
+			for (t = 0; t < 20 * 60; t++) {
+				if (t == 20 * 8) {
+					context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+					event("camera: in front");
+				}
+				if (t == 20 * 16) {
+					context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+					event("camera: over the shoulder");
+				}
+				steer(shape, off, 7, 8);
+				if (t % 20 == 0) {
+					String r = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).results().replace('\n', ' '));
+					event(String.format(Locale.ROOT, "pace %.1f m/s, galloped %.0f m | %s", server.computeOnServer(srv -> Double.valueOf(star.syncedPace())),
+							server.computeOnServer(srv -> Double.valueOf(star.gallopedM())), r));
+				}
+				if (done < 0 && server.computeOnServer(srv -> star.bestTicks(402) > 0)) {
+					done = t;
+					event("the player's horse finished: " + server.computeOnServer(srv -> star.bestTicks(402)) + " ticks");
+				}
+				if (done >= 0 && t > done + 30) {
+					break;
+				}
+				context.waitTick();
+			}
+		} finally {
+			context.getInput().releaseKey(k -> k.keySprint);
+			context.getInput().releaseKey(k -> k.keyUp);
+		}
+		hold(40, tt -> steer(shape, off, 7, 8));
+		for (int w = 0; w < 200 && server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).state()) != StartGateEntity.State.IDLE; w++) {
+			context.waitTick();
+		}
+		String result = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).results());
+		event("result: " + result.replace("\n", " | "));
+		event("end");
+		stop(f, name);
+		log("race result: " + result.replace('\n', ';'));
+		if (done < 0) {
+			failed.add("race: the player's horse did not finish");
+		}
+		// at the finish post: off the horse, beside it, a wave to the camera
+		BlockPos postPos = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).posts().stream().findFirst().orElse(null));
+		if (postPos == null) {
+			throw new AssertionError("no finish post");
+		}
+		server.runOnServer(srv -> player(srv).stopRiding());
+		context.waitTicks(3);
+		double px = postPos.getX() + 0.5, pz = postPos.getZ() + 2.3;
+		server.runOnServer(srv -> MusicVideo.place(star, postPos.getX() + 2.5, g, postPos.getZ() + 2.5, 0));
+		stand(px, pz, 0, 5);
+		double[] c = {px + 0.5, g + 1.9, pz + 5.0};
+		face(c[0], c[1], c[2], 1);
+		sideCamera(pose(c[0], c[1], c[2], px + 0.6, g + 1.1, pz - 0.6), 60);
+		context.waitTicks(10);
+		String post = "fun-race-2-post";
+		Filming f2 = start(post);
+		event("start: at the finish post");
+		context.waitTicks(10);
+		wave(4, 7);
+		jump();
+		context.waitTicks(14);
+		wave(3, 7);
+		context.waitTicks(30);
+		event("end");
+		stop(f2, post);
+	}
+
+	// ---- 3. pig party ----
+
+	/** fun-pigs-1-out: the night ends; at the day's first tick the barn sends its growers out to the pasture. fun-pigs-2-piglets. */
+	private void pigs() {
+		// the night before: every grower home on the slats
+		server.runCommand("time set 22800");
+		context.waitTicks(200);
+		BlockPos gate = pb.offset(5, 0, 3);
+		double px = gate.getX() + 2.5, pz = gate.getZ() + 3.6;     // in the pasture, south-east of the gate, clear of the way out
+		stand(px, pz, 135, 8);
+		face(gate.getX() + 0.5, g + 0.6, gate.getZ() + 0.5, 1);
+		sideCamera(pose(gate.getX() + 8.5, g + 2.6, gate.getZ() + 1.0, gate.getX() + 2.5, g + 0.6, gate.getZ() + 1.5), 64);
+		server.runCommand("time set 23800");
+		server.runCommand("gamerule advance_time true");
+		context.waitTicks(4);
+		String name = "fun-pigs-1-out";
+		Filming f = start(name);
+		event("start: dawn, the pigs in the barn | " + server.computeOnServer(srv -> ((PigBarnControllerEntity) srv.overworld().getBlockEntity(pigCtl)).readout()));
+		int outAt = -1;
+		for (int t = 0; t < 20 * 40; t++) {
+			if (t % 10 == 0) {
+				int n = server.computeOnServer(srv -> (int) pigs.stream().filter(p -> p.getX() > pb.getX() + 5.6).count());
+				if (n > 0 && outAt < 0) {
+					outAt = t;
+					event("the first pig out");
+				}
+				if (t % 40 == 0) {
+					event("out " + n + " of " + pigs.size() + ", rooted " + server.computeOnServer(srv -> ((PigBarnControllerEntity) srv.overworld().getBlockEntity(pigCtl)).rooted()));
+				}
+			}
+			if (outAt >= 0 && t == outAt + 20) {
+				face(gate.getX() + 8.5, g + 2.4, gate.getZ() + 1.0, 8);
+				wave(4, 6);
+				jump();
+			}
+			if (outAt >= 0 && t > outAt + 20 * 14) {
+				break;
+			}
+			context.waitTick();
+		}
+		event("end");
+		stop(f, name);
+		server.runCommand("gamerule advance_time false");
+		if (outAt < 0) {
+			failed.add("pigs: none went out");
+		}
+		// the litter in the crate: the player at the crate's side
+		BlockPos crate = pb.offset(5, 0, 1);
+		double cx = crate.getX() + 1.6, cz = crate.getZ() - 1.4;
+		stand(cx, cz, 45, 30);
+		face(crate.getX() + 0.5, g + 0.3, crate.getZ() + 0.5, 1);
+		sideCamera(pose(crate.getX() + 3.8, g + 2.3, crate.getZ() + 2.6, crate.getX() + 0.9, g + 0.4, crate.getZ() - 0.1), 58);
+		String n2 = "fun-pigs-2-piglets";
+		Filming f2 = start(n2);
+		event("start: the sow and litter | " + server.computeOnServer(srv -> sow.readout()));
+		context.waitTicks(40);
+		wave(3, 7);
+		context.waitTicks(80);
+		event("end");
+		stop(f2, n2);
+	}
+
+	// ---- 4. shearing day ----
+
+	/** fun-sheep-1-shear: evening, the flock in the shed; the stand calls each ewe in turn, shears her, and she walks out bald. */
+	private void sheep() {
+		server.runCommand("time set 12200");     // evening: the shed holds the flock in, golden light
+		server.runOnServer(srv -> ((ShearingStandEntity) srv.overworld().getBlockEntity(standPos)).forceRunning(true));
+		context.waitTicks(20);
+		// the player south-west of the wool table, 3 blocks off it (clear of the fleeces that spill), facing the stand
+		double px = tablePos.getX() - 2.5, pz = tablePos.getZ() - 2.4;
+		stand(px, pz, -45, 10);
+		face(standPos.getX() + 0.5, g + 0.8, standPos.getZ() + 0.5, 1);
+		sideCamera(pose(standPos.getX() + 3.0, g + 2.4, standPos.getZ() - 4.2, standPos.getX() - 1.6, g + 0.6, standPos.getZ() + 0.2), 64);
+		String name = "fun-sheep-1-shear";
+		Filming f = start(name);
+		event("start: " + server.computeOnServer(srv -> ((ShearingStandEntity) srv.overworld().getBlockEntity(standPos)).readout()));
+		int last = 0, allAt = -1;
+		for (int t = 0; t < 20 * 240; t++) {
+			if (t % 10 == 0) {
+				int n = server.computeOnServer(srv -> ((ShearingStandEntity) srv.overworld().getBlockEntity(standPos)).shorn());
+				if (n != last) {
+					last = n;
+					int onGround = server.computeOnServer(srv -> srv.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+							new AABB(tablePos).inflate(4)).size());
+					event("shorn " + n + " of " + flock.size() + ", fleeces on the ground " + onGround);
+					if (n % 3 == 0) {
+						wave(2, 6);
+					}
+				}
+				if (n == flock.size() && allAt < 0) {
+					allAt = t;
+				}
+			}
+			if (allAt >= 0 && t > allAt + 60) {
+				break;
+			}
+			context.waitTick();
+		}
+		face(standPos.getX() + 3.0, g + 2.2, standPos.getZ() - 4.2, 8);
+		jump();
+		context.waitTicks(12);
+		wave(4, 6);
+		context.waitTicks(30);
+		event("end: " + server.computeOnServer(srv -> ((ShearingStandEntity) srv.overworld().getBlockEntity(standPos)).readout()));
+		stop(f, name);
+		if (allAt < 0) {
+			failed.add("sheep: " + last + " of " + flock.size() + " shorn in 4 minutes");
+		}
+		// fun-sheep-2-bald: the bald flock and the player by the pile, wider
+		double[] mid = server.computeOnServer(srv -> {
+			double x = 0, z = 0;
+			for (SheepEntity s : flock) {
+				x += s.getX();
+				z += s.getZ();
+			}
+			return new double[] {x / flock.size(), z / flock.size()};
+		});
+		sideCamera(pose(tablePos.getX() - 0.5, g + 2.8, tablePos.getZ() - 6.5, (tablePos.getX() + mid[0]) / 2, g + 0.6, (tablePos.getZ() + mid[1]) / 2), 64);
+		face(tablePos.getX() - 0.5, g + 2.6, tablePos.getZ() - 6.5, 1);
+		String n2 = "fun-sheep-2-bald";
+		Filming f2 = start(n2);
+		event("start: the flock shorn | " + server.computeOnServer(srv -> ((ShedControllerEntity) srv.overworld().getBlockEntity(shedPos)).readout()));
+		context.waitTicks(30);
+		wave(3, 7);
+		context.waitTicks(80);
+		event("end");
+		stop(f2, n2);
+		server.runOnServer(srv -> ((ShearingStandEntity) srv.overworld().getBlockEntity(standPos)).forceRunning(false));
+	}
+
+	// ---- 5. cows to milking ----
+
+	/** fun-cows-1-lane: the parlor calls its turn; the cows walk the lane to the pen on their own, the player beside it waving them on. */
+	private void cows() {
+		server.runCommand("time set 1500");
+		BlockPos p = parlorCtl;
+		int midZ = (p.getZ() + 5 + barnCtl.getZ() - 2) / 2;
+		double px = laneX - 1.5, pz = midZ + 0.5;     // two blocks west of the lane's middle
+		stand(px, pz, -90, 5);
+		face(laneX + 0.5, g + 1.2, midZ + 4.5, 1);
+		sideCamera(pose(laneX - 4.0, g + 2.6, midZ - 8.0, laneX + 0.3, g + 0.9, midZ + 3.0), 62);
+		String name = "fun-cows-1-lane";
+		Filming f = start(name, () -> {
+			server.runOnServer(srv -> ((ParlorControllerEntity) srv.overworld().getBlockEntity(p)).pump(srv.overworld()).forceRunning(true));
+			log("the parlor's vacuum pump on");
+		});
+		event("start: " + server.computeOnServer(srv -> ((ParlorControllerEntity) srv.overworld().getBlockEntity(p)).readout(srv.overworld()).replace('\n', ' ')));
+		int firstPast = -1, penned = -1;
+		for (int t = 0; t < 20 * 90; t++) {
+			if (t % 10 == 0) {
+				int[] n = server.computeOnServer(srv -> {
+					int lane = 0, pen = 0;
+					for (CattleEntity c : cows) {
+						boolean onLane = Math.abs(c.getX() - (laneX + 0.5)) < 1.2 && c.getZ() > p.getZ() + 4.5 && c.getZ() < barnCtl.getZ() - 1.5;
+						lane += onLane ? 1 : 0;
+						pen += c.getZ() < p.getZ() + 4.9 ? 1 : 0;
+					}
+					return new int[] {lane, pen};
+				});
+				if (t % 40 == 0) {
+					event("on the lane " + n[0] + ", at the pen or parlor " + n[1]);
+				}
+				if (n[0] > 0 && firstPast < 0) {
+					firstPast = t;
+					event("the first cow on the lane");
+				}
+				if (n[1] >= 4 && penned < 0) {
+					penned = t;
+					event("the turn is at the pen");
+				}
+			}
+			if (firstPast >= 0 && t >= firstPast + 20 && (t - firstPast) % 50 == 20 && penned < 0) {
+				wave(3, 6);
+			}
+			if (penned >= 0 && t > penned + 60) {
+				break;
+			}
+			context.waitTick();
+		}
+		event("end");
+		stop(f, name);
+		if (penned < 0) {
+			failed.add("cows: the turn did not reach the pen in 90 s");
+		}
+		// fun-cows-2-parlor: the units on, the player at the parlor's end
+		double qx = p.getX() + 0.5 - 6.8, qz = p.getZ() + 2.5;
+		stand(qx, qz, -90, 5);
+		sideCamera(pose(qx - 1.5, g + 2.4, qz + 4.5, p.getX() - 2.5, g + 1.0, p.getZ() + 1.0), 66);
+		face(qx - 1.5, g + 2.3, qz + 4.5, 1);
+		String n2 = "fun-cows-2-parlor";
+		Filming f2 = start(n2);
+		event("start: " + server.computeOnServer(srv -> ((ParlorControllerEntity) srv.overworld().getBlockEntity(p)).readout(srv.overworld()).replace('\n', ' ')));
+		context.waitTicks(30);
+		wave(3, 7);
+		context.waitTicks(100);
+		event("end: " + server.computeOnServer(srv -> ((ParlorControllerEntity) srv.overworld().getBlockEntity(p)).readout(srv.overworld()).replace('\n', ' ')));
+		stop(f2, n2);
+	}
+}
