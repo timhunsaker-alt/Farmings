@@ -86,6 +86,9 @@ final class FunShorts {
 	private static final java.util.Set<String> ONLY = System.getenv("FUN_ONLY") == null || System.getenv("FUN_ONLY").isBlank() ? java.util.Set.of()
 			: java.util.Set.of(System.getenv("FUN_ONLY").split(","));
 
+	/** FUN_DRAW_FULL: every draw wait runs to its cap, as on win2 at render distance 32 (a Mac check of win2's timing). */
+	private static final boolean DRAW_FULL = System.getenv("FUN_DRAW_FULL") != null && !System.getenv("FUN_DRAW_FULL").isBlank();
+
 	private static boolean only(String step) {
 		return ONLY.isEmpty() || ONLY.contains(step);
 	}
@@ -264,6 +267,10 @@ final class FunShorts {
 			});
 			guiWidth(720);
 			drawn("the plain", 20 * 180);
+			// take5 on win2: the sow, due 2,400 ticks after setup, farrowed during this 3,600-tick wait. Her due date is re-armed here,
+			// at the start of the pigs step and before the piglet film.
+			server.runOnServer(srv -> sow.setDueInForTest(4.5));
+			log("sow after the draw wait: " + server.computeOnServer(srv -> sow.readout()));
 			if (!ONLY.isEmpty()) {
 				log("FUN_ONLY: " + ONLY);
 			}
@@ -501,7 +508,7 @@ final class FunShorts {
 			sow.sureConceptionForTest();
 			sow.conceive(boar.genome(), boar.genes(), level.getGameTime());
 			boar.discard();
-			sow.setDueInForTest(2);
+			sow.setDueInForTest(4.5);     // 4.5 real days (5,400 ticks): crated (a crate from 5 days before), re-armed before the piglet film
 			// eight growers, 5 months old: Large White, Duroc, Berkshire, Hampshire as the breeds come
 			PigBreed[] breeds = PigBreed.values();
 			for (int i = 0; i < 8; i++) {
@@ -928,7 +935,7 @@ final class FunShorts {
 			chunks = s[0];
 			same = s[0] == last ? same + 1 : 0;
 			last = s[0];
-			ok = (s[0] >= expected || same >= 200) && s[1] == 1 ? ok + 1 : 0;
+			ok = (s[0] >= expected || same >= 200) && s[1] == 1 && !DRAW_FULL ? ok + 1 : 0;
 			if (ok >= 20) {
 				break;
 			}
@@ -1607,8 +1614,10 @@ final class FunShorts {
 		}
 		server.runOnServer(srv -> sow.setDueInForTest(4.5));
 		BlockPos crate = pb.offset(5, 0, 1);
-		double cx = crate.getX() - 0.3, cz = crate.getZ() - 1.1;     // north of the crate, beyond it from the camera, off the feeder
-		stand(cx, cz, 180, 30);
+		// north-west of the crate, 2 m clear of the litter (take5: crowded at the crate, the player was pushed out of frame), head to
+		// feet in frame
+		double cx = crate.getX() - 1.2, cz = crate.getZ() - 1.6;
+		stand(cx, cz, 135, 30);
 		face(crate.getX() + 0.5, g + 0.3, crate.getZ() + 0.5, 1);
 		// low and close on the crate's creep, where the litter is born; the lamp above the crate kept out of the top of frame
 		sideCamera(pose(crate.getX() - 3.2, g + 1.4, crate.getZ() + 3.0, crate.getX() + 0.4, g + 0.35, crate.getZ() + 0.2), 46);
