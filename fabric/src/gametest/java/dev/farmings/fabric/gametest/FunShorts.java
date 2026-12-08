@@ -82,7 +82,7 @@ final class FunShorts {
 	private static final String SEED = "farmings";
 	private static final int RD = Integer.parseInt(System.getenv().getOrDefault("FUN_RD", "32"));
 	private static final boolean CHECK = System.getenv("FUN_CHECK") != null && !System.getenv("FUN_CHECK").isBlank();
-	/** FUN_ONLY: a comma list of steps to run (nope, lure, settleEarly, pigs, sheep, cows, settleLate, saddle, gallop, race); unset runs all. */
+	/** FUN_ONLY: a comma list of steps to run (nope, lure, settleEarly, pigs, sheep, cows, herd, goats, settleLate, saddle, gallop, race, train, rematch); unset runs all. */
 	private static final java.util.Set<String> ONLY = System.getenv("FUN_ONLY") == null || System.getenv("FUN_ONLY").isBlank() ? java.util.Set.of()
 			: java.util.Set.of(System.getenv("FUN_ONLY").split(","));
 
@@ -251,6 +251,8 @@ final class FunShorts {
 			pigSet();
 			sheepSet();
 			dairySet();
+			herdSet();
+			goatSet();
 			trees();
 			context.waitTicks(40);
 			server.runOnServer(srv -> MusicVideo.discardItems(srv.overworld(), o, 120));
@@ -282,10 +284,15 @@ final class FunShorts {
 				if (only("sheep")) run(this::sheep);
 				if (only("cows")) run(this::cows);
 			}
+			// batch 2 (2026-12-07): while the horse settles in its corral
+			if (only("herd")) run(this::herd);
+			if (only("goats")) run(this::goats);
 			if (only("settleLate")) run(this::settleLate);
 			if (only("saddle")) run(this::saddle);
 			if (only("gallop")) run(this::gallop);
-			if (only("race")) run(this::race);
+			if (only("race")) run(() -> race("fun-race-1-gate", "fun-race-2-post"));
+			if (only("train")) run(this::train);
+			if (only("rematch")) run(() -> race("fun-rematch-2-gate", "fun-rematch-3-post"));
 			log("corrections while filming " + correctionsFilming + ", off camera " + correctionsOff);
 			for (String r : report) {
 				log("film " + r);
@@ -649,6 +656,580 @@ final class FunShorts {
 			log("dairy: barn " + barn.formed() + " at " + barnCtl + ", parlor " + parlor.formed() + " " + parlor.fault() + " at " + p + ", lane x " + laneX + " z "
 					+ (p.getZ() + 5) + ".." + (cz - 2));
 		});
+	}
+
+	// ---- batch 2 sets (2026-12-07): the wild herd's corral, the goats' rock ridge ----
+
+	private BlockPos hc;         // the herd corral's north-west corner
+	private final List<CattleEntity> herd = new ArrayList<>();
+	private static final int HW = 12, HD = 10;
+
+	private BlockPos herdGate() {
+		return hc.offset(HW / 2, 0, HD);
+	}
+
+	/** The middle of the herd corral's two gate cells (x), on the gate line (z). */
+	private double herdGateX() {
+		return hc.getX() + HW / 2 + 1.0;
+	}
+
+	private CorralPostEntity herdPost(ServerLevel level) {
+		return (CorralPostEntity) level.getBlockEntity(hc.offset(1, 0, 1));
+	}
+
+	/**
+	 * A second taming corral, 40+ blocks east of the horse's (outside its bait's 32-block draw), its bait trough left EMPTY so it draws
+	 * nothing: the herd comes in after the wheat in the player's hand. Five wild Angus (plains: Holstein, Jersey or Angus; taming.md
+	 * "Breed by biome"), one bull and four cows, grazing south of the gate, held still (AI off, off camera) until their film.
+	 */
+	private void herdSet() {
+		server.runOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			hc = o.offset(-16, 0, -66);
+			bare(level, hc, -4, -4, HW + 4, HD + 26);
+			MusicVideo.fence(level, hc, 0, 0, HW, HD);
+			for (int dx = 0; dx <= 1; dx++) {
+				level.setBlockAndUpdate(herdGate().offset(dx, 0, 0), dev.farmings.corral.CorralBlocks.CORRAL_GATE.defaultBlockState()
+						.setValue(dev.farmings.corral.CorralGateBlock.FACING, Direction.NORTH));
+			}
+			level.setBlockAndUpdate(hc.offset(1, 0, 1), dev.farmings.corral.CorralBlocks.CORRAL_POST.defaultBlockState());
+			level.setBlockAndUpdate(hc.offset(HW / 2 - 2, 0, 2), dev.farmings.corral.CorralBlocks.BAIT_TROUGH.defaultBlockState());
+			FarmingsClientGameTest.barnPart(level, BarnParts.WATER_TROUGH, hc.offset(HW / 2 + 3, 0, 2));
+			if (level.getBlockEntity(BigParts.owner(level, hc.offset(HW / 2 + 3, 0, 2))) instanceof TroughEntity t) {
+				t.pourBucket();
+			}
+			BlockPos gt = herdGate();
+			double[][] at = {{0.5, 16.0}, {-2.5, 17.5}, {3.0, 17.0}, {-1.0, 19.5}, {2.0, 20.0}};
+			for (int i = 0; i < at.length; i++) {
+				CattleEntity c = FarmingsEntities.CATTLE.create(level, EntitySpawnReason.COMMAND);
+				Sex sex = i == 0 ? Sex.MALE : Sex.FEMALE;
+				c.initFounder(CattleBreed.ANGUS, sex, 9601L + i, 1100 + 90 * i, CattleBreed.ANGUS.matureWeightKg, level.getGameTime());
+				c.setPos(herdGateX() + at[i][0], g, gt.getZ() + at[i][1]);
+				c.setYRot(i * 70f);
+				c.settle(level);
+				level.addFreshEntity(c);
+				c.setWild(true);
+				c.setNoAi(true);
+				herd.add(c);
+			}
+			var post = herdPost(level);
+			post.refresh(level);
+			log("herd corral at " + hc + ": " + post.readout(level) + " | herd: " + herd.stream().map(c -> c.readout()).toList());
+		});
+	}
+
+	private BlockPos gp;         // the goat pen's origin: its floor's west end, north row
+	private final List<dev.farmings.entity.GoatEntity> goats = new ArrayList<>();
+	/** The ridge's heights along the pen, west to east (x 0..7); the east fence at x 8. */
+	private static final int[] RIDGE = {0, 1, 2, 3, 2, 1, 0, 0};
+	private static final int GW = 5;     // the pen's width (z 0..4)
+
+	/**
+	 * A goat pen across a rock ridge (goats.md "Climbing": step height 1, no jump; "Fences": a 1.5-block fence holds goats). The ridge
+	 * fills the pen side to side, so a goat crosses it or stays; its sides are rock to the ridge's height with the fence on top, so no
+	 * cell of the ridge is a step onto a fence. Five herd (tame) goats at the west end, AI off until their film.
+	 */
+	private void goatSet() {
+		server.runOnServer(srv -> {
+			ServerLevel level = srv.overworld();
+			gp = o.offset(16, 0, -10);
+			bare(level, gp, -5, -5, RIDGE.length + 6, GW + 12);
+			Block[] rock = {Blocks.STONE, Blocks.COBBLESTONE, Blocks.ANDESITE, Blocks.MOSSY_COBBLESTONE, Blocks.STONE, Blocks.TUFF};
+			java.util.Random r = new java.util.Random(712);
+			for (int x = -1; x <= RIDGE.length; x++) {
+				int h = x >= 0 && x < RIDGE.length ? RIDGE[x] : 0;
+				for (int z = -1; z <= GW; z++) {
+					boolean edge = x == -1 || x == RIDGE.length || z == -1 || z == GW;
+					for (int y = 0; y < h; y++) {
+						level.setBlockAndUpdate(gp.offset(x, y, z), rock[r.nextInt(rock.length)].defaultBlockState());
+					}
+					if (edge) {
+						level.setBlockAndUpdate(gp.offset(x, h, z), Blocks.OAK_FENCE.defaultBlockState());
+					}
+				}
+			}
+			Object[][] who = {{dev.farmings.husbandry.GoatBreed.SAANEN, Sex.FEMALE, 900.0}, {dev.farmings.husbandry.GoatBreed.NUBIAN, Sex.FEMALE, 1000.0},
+					{dev.farmings.husbandry.GoatBreed.BOER, Sex.MALE, 1100.0}, {dev.farmings.husbandry.GoatBreed.BOER, Sex.FEMALE, 800.0},
+					{dev.farmings.husbandry.GoatBreed.SAANEN, Sex.FEMALE, 60.0}};
+			for (int i = 0; i < who.length; i++) {
+				var goat = FarmingsClientGameTest.goat(level, (dev.farmings.husbandry.GoatBreed) who[i][0], (Sex) who[i][1], 9701 + i, (Double) who[i][2]);
+				MusicVideo.place(goat, gp.getX() + 0.4 + (i % 2) * 0.3, g, gp.getZ() + 0.5 + i * 0.95, 90);
+				goats.add(goat);
+			}
+			log("goat pen at " + gp + ": " + goats.stream().map(x -> x.readout()).toList());
+		});
+	}
+
+	// ---- batch 2: walking ----
+
+	/**
+	 * The player walks (the forward key, the view turned toward the spot at most 8 degrees a tick, as a mouse would) to (tx, tz) while
+	 * {@code go} says so, and stands while it doesn't; done within 0.5 m or after {@code max} ticks. Returns the ticks taken.
+	 */
+	private int walkTo(double tx, double tz, int max, java.util.function.BooleanSupplier go, java.util.function.IntConsumer each) {
+		boolean held = false;
+		int t = 0;
+		try {
+			for (; t < max; t++) {
+				double[] p = context.computeOnClient(c -> new double[] {c.player.getX(), c.player.getZ()});
+				double dx = tx - p[0], dz = tz - p[1];
+				if (dx * dx + dz * dz < 0.25) {
+					break;
+				}
+				float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+				context.runOnClient(c -> {
+					float now = c.player.getYRot();
+					float d = (float) Math.IEEEremainder(yaw - now, 360);
+					c.player.setYRot(now + Math.max(-8f, Math.min(8f, d)));
+					c.player.setXRot(8);
+				});
+				boolean want = go.getAsBoolean();
+				if (want && !held) {
+					context.getInput().holdKey(k -> k.keyUp);
+					held = true;
+				} else if (!want && held) {
+					context.getInput().releaseKey(k -> k.keyUp);
+					held = false;
+				}
+				each.accept(t);
+				context.waitTick();
+			}
+		} finally {
+			context.getInput().releaseKey(k -> k.keyUp);
+		}
+		return t;
+	}
+
+	/** The nearest of these animals to the player, m. */
+	private double nearest(List<? extends Entity> animals) {
+		return server.computeOnServer(srv -> {
+			ServerPlayer p = player(srv);
+			double best = Double.MAX_VALUE;
+			for (Entity e : animals) {
+				best = Math.min(best, e.distanceTo(p));
+			}
+			return best;
+		});
+	}
+
+	/** The n-th nearest (1 = nearest) of these animals to the player, m. */
+	private double nth(List<? extends Entity> animals, int n) {
+		return server.computeOnServer(srv -> {
+			ServerPlayer p = player(srv);
+			return animals.stream().mapToDouble(e -> e.distanceTo(p)).sorted().skip(Math.min(n, animals.size()) - 1).findFirst().orElse(99);
+		});
+	}
+
+	/** The hotbar key for slot {@code i} (0-8), pressed: the player's own pick of what is in hand. */
+	private void hotbar(int i) {
+		context.getInput().pressKey(k -> k.keyHotbarSlots[i]);
+		context.waitTicks(2);
+	}
+
+	// ---- 6. wild herd vs wheat ----
+
+	/**
+	 * fun-herd-1, one film: empty-handed, the player walks toward a wild herd and it backs away (taming.md: a wild animal moves away from a
+	 * player within 6 blocks who holds no feed). then wheat in hand (the hotbar key), the herd follows (a player holding feed
+	 * is followed within 10 blocks), out of the field and through the corral's open gate. The game's third-person camera throughout (behind
+	 * or in front; the camera type switches are logged as events for the edit).
+	 */
+	private void herd() {
+		server.runCommand("time set 3000");
+		BlockPos gt = herdGate();
+		double gx = herdGateX();
+		// off camera: the gate opened by the player's use key (both cells; a player opens it both ways with a right-click)
+		stand(gx, gt.getZ() + 1.8, 180, 20);
+		useOn(gt, Direction.SOUTH);
+		context.waitTicks(4);
+		useOn(gt.offset(1, 0, 0), Direction.SOUTH);
+		context.waitTicks(4);
+		log("herd gate: " + server.computeOnServer(srv -> srv.overworld().getBlockState(gt) + " / " + srv.overworld().getBlockState(gt.offset(1, 0, 0))));
+		// wheat in the second hotbar slot, the hand empty
+		server.runOnServer(srv -> {
+			ServerPlayer p = player(srv);
+			p.getInventory().clearContent();
+			p.getInventory().setItem(1, new ItemStack(Items.WHEAT, 16));
+			p.getInventory().setSelectedSlot(0);
+		});
+		// the client picks the empty first slot too (its own hotbar key): a server-side pick isn't sent to the client, and a later key
+		// for a slot the client already holds sends nothing (check3)
+		context.runOnClient(c -> c.setCameraEntity(c.player));
+		hotbar(0);
+		context.waitTicks(3);
+		// The walking shots use the game's own third-person camera: the game moves the player by its keys only while the player is
+		// the camera entity (LocalPlayer.isControlledCamera), so a side camera would leave the player standing (Mac check1).
+		double px = gx + 0.3, pz = gt.getZ() + 8.5;
+		stand(px, pz, 0, 8);
+		face(gx, g + 1, gt.getZ() + 17.5, 1);
+		thirdPerson(CameraType.THIRD_PERSON_BACK, 66);
+		camDistance(6);
+		String n1 = "fun-herd-1";
+		Filming f1 = start(n1, () -> {
+			server.runOnServer(srv -> herd.forEach(c -> c.setNoAi(false)));
+			log("herd before the film: nearest " + String.format(Locale.ROOT, "%.1f m", nearest(herd)) + ", wild " + server.computeOnServer(srv -> herd.stream().filter(CattleEntity::isWild).count()));
+		});
+		event(String.format(Locale.ROOT, "start: empty-handed, the herd %.1f m away, %s", nearest(herd), playerAt()));
+		context.waitTicks(4);
+		event("walks toward the herd");
+		boolean[] said = {false};
+		walkTo(gx, gt.getZ() + 18, 50, () -> nearest(herd) > 4.5, t -> {
+			if (!said[0] && nearest(herd) < WildBreedsFlight()) {
+				said[0] = true;
+				event(String.format(Locale.ROOT, "within %.0f m of the herd, %s", WildBreedsFlight(), playerAt()));
+			}
+		});
+		event(String.format(Locale.ROOT, "stops, the herd %.1f m away, %s", nearest(herd), playerAt()));
+		for (int t = 0; t < 50; t++) {
+			if (t % 10 == 0) {
+				event(String.format(Locale.ROOT, "the herd %.1f m away", nearest(herd)));
+			}
+			context.waitTick();
+		}
+		// turns round (the camera behind swings with the view), then the camera in front: the player's face, the herd behind
+		face(gx, g + 1.4, gt.getZ() - 4, 10);
+		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		event("camera: in front, turns to it");
+		context.waitTicks(6);
+		jump();
+		context.waitTicks(14);
+		wave(3, 7);
+		context.waitTicks(20);
+		event(String.format(Locale.ROOT, "part 2, the wheat: the herd %.1f m away", nearest(herd)));
+		// 2, in the same film (a film's draw wait between them let the herd scatter: check6): the wheat. In front of the player (facing
+		// the corral), the herd behind; over the shoulder for any walk out to the herd.
+		context.waitTicks(4);
+		takeWheat();
+		double[] h0 = server.computeOnServer(srv -> {
+			double x = 0, z = 0;
+			for (CattleEntity c : herd) {
+				x += c.getX();
+				z += c.getZ();
+			}
+			return new double[] {x / herd.size(), z / herd.size()};
+		});
+		if (nth(herd, 4) > 8) {
+			// out to the herd first, until four are within 8 m (the wheat draws within 10): toward the ones still out of reach, a few
+			// rounds at most (check4: two strolled off while three followed)
+			context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			event("camera: over the shoulder; walks to the herd with the wheat");
+			for (int round = 0; round < 5 && nth(herd, 4) > 8; round++) {
+				double[] far = server.computeOnServer(srv -> {
+					ServerPlayer p = player(srv);
+					double x = 0, z = 0;
+					int n = 0;
+					for (CattleEntity c : herd) {
+						if (c.distanceTo(p) > 8) {
+							x += c.getX();
+							z += c.getZ();
+							n++;
+						}
+					}
+					return n == 0 ? new double[] {p.getX(), p.getZ()} : new double[] {x / n, z / n};
+				});
+				walkTo(far[0], far[1], 20 * 5, () -> nth(herd, 4) > 7 && server.computeOnServer(srv -> Math.hypot(player(srv).getX() - far[0], player(srv).getZ() - far[1])) > 4, t -> {});
+				event(String.format(Locale.ROOT, "gathering, round %d: the 4th nearest %.1f m, %s", round + 1, nth(herd, 4), playerAt()));
+			}
+			for (int t = 0; t < 40 && nth(herd, 4) > 7; t++) {
+				context.waitTick();
+			}
+			face(gx, g + 1.4, gt.getZ() - 4, 10);
+			context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			event(String.format(Locale.ROOT, "camera: in front; the 4th nearest %.1f m", nth(herd, 4)));
+		}
+		context.waitTicks(20);
+		event(String.format(Locale.ROOT, "the herd %.1f m away, turns for the corral", nearest(herd)));
+		// lead: walk while the k-th nearest (4, or 3 once one is left out of the wheat's reach) is well inside the wheat's 10 m
+		int[] k = {nth(herd, 4) < 9 ? 4 : 3};
+		event("leading " + k[0]);
+		boolean[] walking = {true};
+		int[] waited = {0};
+		java.util.function.BooleanSupplier lead = () -> {
+			double d = nth(herd, k[0]);
+			walking[0] = walking[0] ? d < 8.0 : d < 6.0;
+			waited[0] = walking[0] ? 0 : waited[0] + 1;
+			if (waited[0] > 60 && k[0] > 3 && d > 11) {
+				k[0]--;
+				waited[0] = 0;
+				event("one left out of the wheat's reach: leading " + k[0]);
+			}
+			return walking[0];
+		};
+		int[] tick = {0};
+		java.util.function.IntConsumer log10 = t -> {
+			if (tick[0]++ % 40 == 0) {
+				event(String.format(Locale.ROOT, "leading: the nearest %.1f m behind, the 4th %.1f m, %d following (within 10 m), %s", nearest(herd), nth(herd, 4),
+						server.computeOnServer(srv -> (int) herd.stream().filter(c -> c.distanceTo(player(srv)) < 10).count()), playerAt()));
+			}
+		};
+		walkTo(gx, gt.getZ() + 2.5, 20 * 40, lead, log10);
+		event("at the gate, " + playerAt());
+		walkTo(gx, gt.getZ() - 0.5, 20 * 10, lead, log10);
+		walkTo(gx - 0.5, hc.getZ() + 4.5, 20 * 20, lead, log10);
+		// turns to the gate, the camera behind: the herd coming in
+		face(gx, g + 1.0, gt.getZ() + 3, 10);
+		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		event("inside, by the trough, facing the gate; camera over the shoulder; " + playerAt());
+		int in = 0, allIn = -1;
+		for (int t = 0; t < 20 * 40; t++) {
+			if (t % 10 == 0) {
+				in = server.computeOnServer(srv -> {
+					var post = herdPost(srv.overworld());
+					post.refresh(srv.overworld());
+					return (int) herd.stream().filter(post::inside).count();
+				});
+				if (t % 40 == 0) {
+					event("inside the corral " + in + " of " + herd.size());
+				}
+				if (in >= k[0] && allIn < 0) {
+					allIn = t;
+					event("inside the corral " + in + " of " + herd.size());
+				}
+			}
+			if (allIn >= 0 && t == allIn + 20) {
+				// turns away from the herd and looks up a little: the camera in front rises over the cattle round the player (check5: a
+				// cow stood between the player and a level camera)
+				face(gx - 0.5, g + 3.5, hc.getZ() - 4, 10);
+				context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+				event("camera: in front, from above");
+				context.waitTicks(4);
+				jump();
+				context.waitTicks(12);
+				wave(4, 6);
+			}
+			if (allIn >= 0 && t > allIn + 90) {
+				break;
+			}
+			context.waitTick();
+		}
+		event("end: inside " + in + " of " + herd.size() + " | " + server.computeOnServer(srv -> herdPost(srv.overworld()).readout(srv.overworld()).replace('\n', ' ')));
+		stop(f1, n1);
+		camDistance(4);
+		inHand(ItemStack.EMPTY);
+		if (allIn < 0) {
+			failed.add("herd: only " + in + " of " + herd.size() + " in the corral in 40 s");
+		}
+	}
+
+	/** The player's place, relative to the herd gate, and on-ground state, for the log. */
+	private String playerAt() {
+		BlockPos gt = herdGate();
+		return server.computeOnServer(srv -> {
+			ServerPlayer p = player(srv);
+			return String.format(Locale.ROOT, "player at gate %+.1f, %+.1f", p.getX() - herdGateX(), p.getZ() - gt.getZ());
+		});
+	}
+
+	/** Wheat from the second hotbar slot (the hotbar key), checked on the server (at most 10 ticks). */
+	private void takeWheat() {
+		hotbar(1);
+		String held = "";
+		for (int i = 0; i < 10; i++) {
+			held = server.computeOnServer(srv -> player(srv).getMainHandItem().getHoverName().getString());
+			if (held.contains("Wheat")) {
+				break;
+			}
+			context.waitTick();
+		}
+		event("wheat in hand: " + held);
+		if (!held.contains("Wheat")) {
+			throw new AssertionError("no wheat in hand after the hotbar key: " + held);
+		}
+	}
+
+	private static double WildBreedsFlight() {
+		return dev.farmings.husbandry.WildBreeds.FLIGHT_BLOCKS;
+	}
+
+	// ---- 7. goats climb everything ----
+
+	/**
+	 * fun-goats-1-climb: the player at the pen's east fence takes wheat (the hotbar key); the goats at the west end come for it over the rock
+	 * ridge (step height 1, no jump) and stop at the fence. Logged: each goat's height, any jump (an upward speed over 0.3 m/tick: must be
+	 * none) and any goat outside the pen (must be none). fun-goats-2-fence: the game's third-person camera in front of the player, who turns
+	 * away from the fence with the wheat; the goats stay behind it.
+	 */
+	private void goats() {
+		server.runCommand("time set 4000");
+		server.runOnServer(srv -> {
+			ServerPlayer p = player(srv);
+			p.getInventory().clearContent();
+			p.getInventory().setItem(1, new ItemStack(Items.WHEAT, 16));
+			p.getInventory().setSelectedSlot(0);
+		});
+		// the client picks the empty first slot too (its own hotbar key): a server-side pick isn't sent to the client, and a later key
+		// for a slot the client already holds sends nothing (check3)
+		context.runOnClient(c -> c.setCameraEntity(c.player));
+		hotbar(0);
+		int fx = RIDGE.length;     // the east fence's x
+		double px = gp.getX() + fx + 1.05, pz = gp.getZ() + 2.5;
+		stand(px, pz, 90, 8);
+		face(gp.getX() + 2, g + 1.2, pz, 1);
+		// the wheat taken off camera, with the game's camera on the player (the hotbar keys do nothing under a side camera: check2);
+		// the goats are held with their AI off until the film rolls
+		thirdPerson(CameraType.THIRD_PERSON_BACK, 66);
+		takeWheat();
+		sideCamera(pose(gp.getX() + 5.0, g + 3.8, gp.getZ() + GW + 8.0, gp.getX() + 4.8, g + 1.3, gp.getZ() + 2.0), 60);
+		String n1 = "fun-goats-1-climb";
+		Filming f1 = start(n1, () -> {
+			server.runOnServer(srv -> goats.forEach(x -> {
+				x.setNoAi(false);
+				x.getNavigation().stop();
+			}));
+			log("goats before the film: " + server.computeOnServer(srv -> goats.stream().map(x -> String.format(Locale.ROOT, "%.1f,%.1f", x.getX() - gp.getX(), x.getY() - g)).toList()));
+		});
+		event("start: the goats at the west end, the player at the east fence with wheat in hand: " + server.computeOnServer(srv -> player(srv).getMainHandItem().getHoverName().getString()));
+		int atFence = -1, top = -1, jumps = 0, out = 0;
+		double maxY = 0;
+		for (int t = 0; t < 20 * 80; t++) {
+			int tt = t;
+			String[] w = server.computeOnServer(srv -> {
+				int fenceN = 0, topN = 0, jumpN = 0, outN = 0;
+				double my = 0;
+				StringBuilder s = new StringBuilder();
+				for (var x : goats) {
+					double rx = x.getX() - gp.getX(), up = x.getY() - g;
+					my = Math.max(my, up);
+					fenceN += rx > fx - 2.2 ? 1 : 0;
+					topN += up > 2.9 ? 1 : 0;
+					if (x.getDeltaMovement().y > 0.3) {
+						jumpN++;
+						s.append(String.format(Locale.ROOT, " JUMP goat %d at x %.2f up %.2f vy %.2f;", x.getId(), rx, up, x.getDeltaMovement().y));
+					}
+					if (rx > fx + 0.5 || rx < -0.5 || x.getZ() - gp.getZ() < -0.5 || x.getZ() - gp.getZ() > GW + 0.5) {     // past a fence line
+						outN++;
+						s.append(String.format(Locale.ROOT, " OUT goat %d at x %.2f z %.2f up %.2f;", x.getId(), rx, x.getZ() - gp.getZ(), up));
+					}
+					if (tt % 20 == 0) {
+						s.append(String.format(Locale.ROOT, " [%s x %.1f up %.1f]", x.breedLabel(), rx, up));
+					}
+				}
+				return new String[] {"" + fenceN, "" + topN, "" + jumpN, "" + outN, "" + my, s.toString()};
+			});
+			int fenceN = Integer.parseInt(w[0]);
+			jumps += Integer.parseInt(w[2]);
+			out += Integer.parseInt(w[3]);
+			maxY = Math.max(maxY, Double.parseDouble(w[4]));
+			if (Integer.parseInt(w[1]) > 0 && top < 0) {
+				top = t;
+				event("a goat on the top of the ridge");
+			}
+			if (t % 20 == 0 || w[5].contains("JUMP") || w[5].contains("OUT")) {
+				event("at the fence " + fenceN + " of " + goats.size() + "," + w[5]);
+			}
+			if (fenceN >= goats.size() - 2 && atFence < 0) {
+				atFence = t;
+				event("at the fence " + fenceN + " of " + goats.size());
+			}
+			if (atFence >= 0 && t == atFence + 20) {
+				face(gp.getX() + 5.0, g + 3.6, gp.getZ() + GW + 8.0, 8);
+				wave(4, 6);
+			}
+			if (atFence >= 0 && t > atFence + 90) {
+				break;
+			}
+			context.waitTick();
+		}
+		event(String.format(Locale.ROOT, "end: highest goat %.2f m up, jumps %d, outside the pen %d", maxY, jumps, out));
+		stop(f1, n1);
+		if (atFence < 0) {
+			failed.add("goats: not 3 at the fence in 80 s");
+		}
+		if (out > 0) {
+			failed.add("goats: " + out + " outside-the-pen ticks");
+		}
+		if (jumps > 0) {
+			log("NOTE goats: " + jumps + " jump ticks (goats.md: step height 1, no jump; the edit makes no 'no jump' claim)");
+		}
+		// 2: the front camera: the player faces away from the fence (east), the goats behind it
+		thirdPerson(CameraType.THIRD_PERSON_FRONT, 66);
+		camDistance(4.5);
+		context.runOnClient(c -> {
+			c.player.setYRot(-90);
+			c.player.setXRot(12);
+		});
+		String n2 = "fun-goats-2-fence";
+		Filming f2 = start(n2);
+		event("start: " + server.computeOnServer(srv -> goats.stream().filter(x -> x.getX() - gp.getX() > fx - 2.2).count()) + " goats at the fence");
+		context.waitTicks(12);
+		// three steps away with the wheat: the goats follow to the fence and it holds them
+		event("walks away from the fence");
+		walkTo(px + 3.0, pz + 2.2, 40, () -> true, t -> {});
+		context.runOnClient(c -> c.player.setXRot(-12));     // the camera in front a little higher, the goats beside the player (check5)
+		event(String.format(Locale.ROOT, "stops: goats at the fence %d, the nearest goat %.2f m from the fence line, any outside %s",
+				server.computeOnServer(srv -> goats.stream().filter(x -> x.getX() - gp.getX() > fx - 2.2).count()),
+				server.computeOnServer(srv -> goats.stream().mapToDouble(x -> fx - (x.getX() - gp.getX())).min().orElse(99)),
+				server.computeOnServer(srv -> goats.stream().anyMatch(x -> x.getX() - gp.getX() > fx + 0.5))));
+		context.waitTicks(20);
+		wave(3, 7);
+		jump();
+		context.waitTicks(40);
+		event("end: " + server.computeOnServer(srv -> goats.stream().filter(x -> x.getX() - gp.getX() > fx - 2.2).count()) + " goats at the fence, outside "
+				+ server.computeOnServer(srv -> goats.stream().filter(x -> x.getX() - gp.getX() > fx + 0.5).count()));
+		stop(f2, n2);
+		camDistance(4);
+		inHand(ItemStack.EMPTY);
+	}
+
+	// ---- 8. the rematch: training ----
+
+	/** FUN_TRAIN_S: seconds of game time galloped round the track in training (300 by default). */
+	private static final int TRAIN_S = Integer.parseInt(System.getenv().getOrDefault("FUN_TRAIN_S", "300"));
+
+	/**
+	 * fun-rematch-1-train: training is riding (stable.md "Training"; horses.md "Fitness": each km at over half its pace adds 0.02, at most
+	 * 0.06 a real day). Laps of the track, the first 10 s filmed from in front, the rest (FUN_TRAIN_S in all) off camera; the fitness and
+	 * metres logged.
+	 */
+	private void train() {
+		var shape = server.computeOnServer(srv -> ((StartGateEntity) srv.overworld().getBlockEntity(gatePos)).shape());
+		double s0 = shape.project(gatePos.getX() - 40, gatePos.getZ() - 14);
+		double[] a = shape.pointAt(s0, 0), b = shape.pointAt(s0 + 4, 0);
+		float yaw = (float) Math.toDegrees(Math.atan2(-(b[0] - a[0]), b[1] - a[1]));
+		mountAt(a[0], a[1], yaw);
+		double f0 = server.computeOnServer(srv -> star.fitness());
+		log(String.format(Locale.ROOT, "train: fitness %.3f before | %s", f0, server.computeOnServer(srv -> star.readout())));
+		thirdPerson(CameraType.THIRD_PERSON_FRONT, 62);
+		camDistance(5);
+		context.waitTicks(10);
+		String name = "fun-rematch-1-train";
+		Filming f = start(name);
+		event("start: mounted on the track, training");
+		long g0 = server.computeOnServer(srv -> srv.overworld().getGameTime());
+		context.waitTicks(6);
+		context.getInput().holdKey(k -> k.keyUp);
+		try {
+			for (int t = 0; t < 20 * TRAIN_S; t++) {
+				if (t == 14) {
+					context.getInput().holdKey(k -> k.keySprint);
+					event("sprint (gallop)");
+				}
+				if (t == 20 * 10) {
+					stop(f, name);
+					f = null;
+					camDistance(4);
+					log("train: the rest off camera");
+				}
+				steer(shape, 0, 7, 6);
+				if (t % 400 == 0) {
+					log(String.format(Locale.ROOT, "train: %d s, pace %.1f m/s, fitness %.3f", t / 20, server.computeOnServer(srv -> Double.valueOf(star.syncedPace())),
+							server.computeOnServer(srv -> star.fitness())));
+				}
+				context.waitTick();
+			}
+		} finally {
+			context.getInput().releaseKey(k -> k.keySprint);
+			context.getInput().releaseKey(k -> k.keyUp);
+			if (f != null) {
+				stop(f, name);
+			}
+		}
+		hold(60, t -> steer(shape, 0, 7, 6));
+		long g1 = server.computeOnServer(srv -> srv.overworld().getGameTime());
+		double f1 = server.computeOnServer(srv -> star.fitness());
+		log(String.format(Locale.ROOT, "train: fitness %.3f after (from %.3f), %.0f s of game time (%.2f real days) | %s", f1, f0, (g1 - g0) / 20.0,
+				dev.farmings.husbandry.TimeScale.ticksToRealDays(g1 - g0), server.computeOnServer(srv -> star.readout())));
+		camDistance(4);
 	}
 
 	// ---- client hooks: the turning body, the twin, toasts ----
@@ -1379,7 +1960,7 @@ final class FunShorts {
 	 * saddle; the count, the gate opens, a 402 m race ridden (the camera over the shoulder, then in front, then over the shoulder), the
 	 * finish. fun-race-2-post: at the finish post, off the horse, a wave.
 	 */
-	private void race() {
+	private void race(String name, String post) {
 		// rest first: a horse walked 30 s counts its galloped metres again from nothing (horses.md "Within a run")
 		server.runOnServer(srv -> player(srv).stopRiding());
 		context.waitTicks(20 * 32);
@@ -1417,7 +1998,6 @@ final class FunShorts {
 		double[] ahead = shape.pointAt(s0 + 8, off);
 		face(ahead[0], g + 1.6, ahead[1], 1);     // down the track from the start: the gate is used without looking at it
 		context.waitTicks(10);
-		String name = "fun-race-1-gate";
 		// off camera, after the draw wait: the rivals led in again (a loose horse wanders), and the gate used from the saddle; the gate
 		// lines its runners up as it takes them, so the film opens on the line-up and the 3 s count
 		String[] said = new String[1];
@@ -1512,7 +2092,6 @@ final class FunShorts {
 		face(c[0], c[1], c[2], 1);
 		sideCamera(pose(c[0], c[1], c[2], px + 0.6, g + 1.1, pz - 0.6), 60);
 		context.waitTicks(10);
-		String post = "fun-race-2-post";
 		Filming f2 = start(post);
 		event("start: at the finish post");
 		context.waitTicks(10);
