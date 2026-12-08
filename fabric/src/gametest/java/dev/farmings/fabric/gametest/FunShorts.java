@@ -1522,6 +1522,9 @@ final class FunShorts {
 
 	/** fun-pigs-1-out: the night ends; at the day's first tick the barn sends its growers out to the pasture. fun-pigs-2-piglets. */
 	private void pigs() {
+		// the sow's due date held off until the piglet film's prep (take4 on win2: she farrowed on her own during the pigs-out step, 4 min
+		// after setup, and the litter had strolled off by the piglet film). 4.5 days keeps her crated (a crate from 5 days before).
+		server.runOnServer(srv -> sow.setDueInForTest(4.5));
 		// the night before: every grower home on the slats
 		server.runCommand("time set 22800");
 		context.waitTicks(200);
@@ -1596,13 +1599,19 @@ final class FunShorts {
 		if (overFence[0] > 0) {
 			failed.add("pigs: " + overFence[0] + " sightings of a pig off the ground (over the fence, not through the gate)");
 		}
-		// the litter in the crate: the player at the crate's side
+		// the litter in the crate, seen from the barn side (the growers are out on the pasture behind, small): the player on the pen
+		// floor at the crate's side
+		int early = server.computeOnServer(srv -> sow.pigletsNursing());
+		if (early > 0) {
+			failed.add("piglets: the sow farrowed before the piglet film (" + early + " piglets)");
+		}
+		server.runOnServer(srv -> sow.setDueInForTest(4.5));
 		BlockPos crate = pb.offset(5, 0, 1);
-		double cx = crate.getX() + 1.6, cz = crate.getZ() - 1.4;
-		stand(cx, cz, 45, 30);
+		double cx = crate.getX() - 0.3, cz = crate.getZ() - 1.1;     // north of the crate, beyond it from the camera, off the feeder
+		stand(cx, cz, 180, 30);
 		face(crate.getX() + 0.5, g + 0.3, crate.getZ() + 0.5, 1);
-		// lower and closer on the crate's creep, where the litter is born, so the piglets read at Short size
-		sideCamera(pose(crate.getX() + 3.7, g + 1.8, crate.getZ() + 3.0, crate.getX() + 0.8, g + 0.45, crate.getZ() + 0.3), 56);
+		// low and close on the crate's creep, where the litter is born; the lamp above the crate kept out of the top of frame
+		sideCamera(pose(crate.getX() - 3.2, g + 1.4, crate.getZ() + 3.0, crate.getX() + 0.4, g + 0.35, crate.getZ() + 0.2), 46);
 		String n2 = "fun-pigs-2-piglets";
 		Filming f2 = start(n2, () -> {
 			// the litter: born now, off camera (a time skip: the sow due now; the farrowing and the litter size are the mod's)
@@ -1611,8 +1620,11 @@ final class FunShorts {
 				sow.settle(srv.overworld());
 			});
 			context.waitTicks(20);
-			log("the litter, born off camera before the film: " + server.computeOnServer(srv -> sow.readout()) + " | piglets within 3 m of the sow "
-					+ server.computeOnServer(srv -> srv.overworld().getEntitiesOfClass(PigEntity.class, sow.getBoundingBox().inflate(3), x -> x.stage().piglet()).size()));
+			int near = server.computeOnServer(srv -> srv.overworld().getEntitiesOfClass(PigEntity.class, sow.getBoundingBox().inflate(3), x -> x.stage().piglet()).size());
+			log("the litter, born off camera before the film: " + server.computeOnServer(srv -> sow.readout()) + " | piglets within 3 m of the sow " + near);
+			if (near < 3) {
+				throw new AssertionError("piglets: only " + near + " within 3 m of the sow before the film");
+			}
 		});
 		event("start: the sow and litter | " + server.computeOnServer(srv -> sow.readout()));
 		context.waitTicks(40);
