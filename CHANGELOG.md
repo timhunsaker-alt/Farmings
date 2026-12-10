@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v0.3.1 (2026-12-09): saves and the parlor lane
+
+Requires Wildcatter 0.10.2.
+
+- **Fixed: farm animals lost their hit points on every reload.** Each animal's health record (its cases, treatments and vaccines) was
+  saved under the game's own `Health` key, which holds hit points, so a reloaded animal came back at full health and the server logged
+  a save error for every animal in a saved chunk. The record now has its own key (`FarmingsHealth`). A world saved by 0.3.0 still loads
+  its records; its animals' hit points were already lost and start full.
 - **Fixed: the parlor milked only one cow a run.** Cows walking in met the milked cow walking home head-on on the one-wide lane and
   never reached the holding pen. Cows now come in turns of one a stall: a milked cow waits in her stall, the whole turn walks home
   together, and the next turn is called once the lane is clear.

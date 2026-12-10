@@ -13,6 +13,9 @@ import java.util.Map;
  * save and a chunk unload with the rest of the animal's state.
  */
 public final class HealthRecord {
+	/** The entity save key for the record. Not "Health", which is the vanilla hit points (0.3.0 wrote it there; it is still read). */
+	public static final String SAVE_KEY = "FarmingsHealth";
+
 	/** How far a case has gone. */
 	public enum Stage {
 		/** Infected, no signs yet (mastitis: subclinical). */

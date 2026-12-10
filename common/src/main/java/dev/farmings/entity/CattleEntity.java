@@ -1119,7 +1119,7 @@ public class CattleEntity extends Animal implements Wild.Animal, dev.farmings.he
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
-		output.putString("Health", health.encode());
+		output.putString(dev.farmings.husbandry.health.HealthRecord.SAVE_KEY, health.encode()); // not "Health": that is the vanilla hit points (0.3.1)
 		output.putString("Breed", breed.code);
 		output.putString("Sex", sex.name());
 		if (genome != null) {
@@ -1173,7 +1173,7 @@ public class CattleEntity extends Animal implements Wild.Animal, dev.farmings.he
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
-		health = dev.farmings.husbandry.health.HealthRecord.decode(input.getStringOr("Health", ""));
+		health = dev.farmings.husbandry.health.HealthRecord.decode(input.getString(dev.farmings.husbandry.health.HealthRecord.SAVE_KEY).orElseGet(() -> input.getStringOr("Health", ""))) /* 0.3.0 saves kept it under "Health" */;
 		try {
 			breed = CattleBreed.byCode(input.getStringOr("Breed", CattleBreed.HOLSTEIN.code));
 			sex = Sex.valueOf(input.getStringOr("Sex", Sex.FEMALE.name()));

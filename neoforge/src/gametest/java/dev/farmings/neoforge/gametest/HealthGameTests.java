@@ -53,6 +53,7 @@ final class HealthGameTests {
 
 	static void register(BiConsumer<String, Consumer<GameTestHelper>> r) {
 		r.accept("health_state_survives_save", HealthGameTests::stateSurvivesSave);
+		r.accept("health_key_keeps_hit_points", HealthGameTests::healthKeyKeepsHitPoints);
 		r.accept("cmt_reads_scc", HealthGameTests::cmtReadsScc);
 		r.accept("bulk_tank_scc_warning", HealthGameTests::bulkTankSccWarning);
 		r.accept("withdrawal_milk_diverted", HealthGameTests::withdrawalMilkDiverted);
@@ -117,6 +118,35 @@ final class HealthGameTests {
 		helper.assertTrue(b.health().caseOf(Disease.BRD).treated, Component.literal("treated BRD"));
 		helper.assertTrue(b.health().meatHeld(now + sc().realDaysToTicks(27)), Component.literal("meat withdrawal kept"));
 		helper.assertTrue(b.health().protectedBy(Vaccine.RESPIRATORY, now + 10, sc()::realDaysToTicks), Component.literal("vaccine kept"));
+		helper.succeed();
+	}
+
+	/**
+	 * 0.3.1: the record is saved under its own key, so the vanilla hit points ("Health", a number) survive a save too, and a
+	 * 0.3.0 save, which put the record under "Health", still loads its record.
+	 */
+	static void healthKeyKeepsHitPoints(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		CattleEntity a = cow(helper, 502L, new BlockPos(3, 1, 3));
+		long now = level.getGameTime();
+		a.health().infect(Disease.BRD, Stage.SICK, now, now + 10_000);
+		a.setHealth(a.getMaxHealth() / 2);
+		TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+		a.saveWithoutId(out);
+		CompoundTag tag = out.buildResult();
+		helper.assertTrue(tag.getFloat("Health").isPresent(), Component.literal("\"Health\" is the vanilla number again: " + tag.get("Health")));
+		helper.assertTrue(tag.getString(HealthRecord.SAVE_KEY).isPresent(), Component.literal("the record has its own key"));
+		CattleEntity b = FarmingsEntities.CATTLE.create(level, EntitySpawnReason.LOAD);
+		b.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+		helper.assertTrue(b.getHealth() == a.getHealth(), Component.literal("hit points kept: " + b.getHealth() + " of " + a.getHealth()));
+		helper.assertTrue(b.health().encode().equals(a.health().encode()), Component.literal("record kept"));
+		// A 0.3.0 save: the record under "Health", no record key.
+		CompoundTag old = tag.copy();
+		old.remove(HealthRecord.SAVE_KEY);
+		old.putString("Health", a.health().encode());
+		CattleEntity c = FarmingsEntities.CATTLE.create(level, EntitySpawnReason.LOAD);
+		c.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), old));
+		helper.assertTrue(c.health().encode().equals(a.health().encode()), Component.literal("a 0.3.0 save keeps its record: " + c.health().encode()));
 		helper.succeed();
 	}
 

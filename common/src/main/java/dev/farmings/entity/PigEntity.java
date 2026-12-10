@@ -757,7 +757,7 @@ public class PigEntity extends Animal implements Wild.Animal, dev.farmings.healt
 	@Override
 	protected void addAdditionalSaveData(ValueOutput out) {
 		super.addAdditionalSaveData(out);
-		out.putString("Health", health.encode());
+		out.putString(dev.farmings.husbandry.health.HealthRecord.SAVE_KEY, health.encode()); // not "Health": that is the vanilla hit points (0.3.1)
 		out.putString("Breed", breed.code);
 		out.putString("Sex", sex.name());
 		if (genome != null) {
@@ -796,7 +796,7 @@ public class PigEntity extends Animal implements Wild.Animal, dev.farmings.healt
 	@Override
 	protected void readAdditionalSaveData(ValueInput in) {
 		super.readAdditionalSaveData(in);
-		health = dev.farmings.husbandry.health.HealthRecord.decode(in.getStringOr("Health", ""));
+		health = dev.farmings.husbandry.health.HealthRecord.decode(in.getString(dev.farmings.husbandry.health.HealthRecord.SAVE_KEY).orElseGet(() -> in.getStringOr("Health", ""))) /* 0.3.0 saves kept it under "Health" */;
 		try {
 			breed = PigBreed.byCode(in.getStringOr("Breed", PigBreed.LARGE_WHITE.code));
 			sex = Sex.valueOf(in.getStringOr("Sex", Sex.FEMALE.name()));

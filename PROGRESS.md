@@ -456,6 +456,11 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
   `homeward_cow_pushed_ahead_does_not_turn_back`, both failing on main first); `cow_walks_lane_in_turns` now runs `FARMINGS_REPEAT`
   copies (3 by default) with new cows each; soak 50 of 50.
 
+- **Health record save key (0.3.1, 2026-12-09):** each animal's health record moves from the vanilla `Health` key (hit points; writing
+  it there lost hit points on reload and logged a save error per animal) to `FarmingsHealth` (`HealthRecord.SAVE_KEY`). A 0.3.0 save's
+  record is still read from `Health`. Game test: `health_key_keeps_hit_points` (hit points and the record survive; a 0.3.0-format save
+  keeps its record).
+
 ## Known gaps
 - **Animal health:** Marek's sitting pose is not drawn; an orphan's double scours risk is not wired (the young keep no dam link); the
   calf weaning ages (56 and 205 real days) and the footbath's 1 L drag-out are proposed (`docs/questions/animal-health.md` 15-16). A
