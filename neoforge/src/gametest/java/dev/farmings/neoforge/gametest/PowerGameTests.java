@@ -33,13 +33,12 @@ final class PowerGameTests {
 		}
 		helper.setBlock(new BlockPos(0, 1, 0), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
 		wildcatter(helper, 0, 0, "boiler");
-		wildcatter(helper, 1, 0, "steam_turbine");
+		// facing north: its terminal box, the only place cable lands, is on its east side (Wildcatter 0.11.0)
+		helper.setBlock(new BlockPos(1, 2, 0), dev.wildcatter.WildcatterBlocks.STEAM_TURBINE.defaultBlockState()
+				.setValue(dev.wildcatter.block.SteamTurbineBlock.FACING, net.minecraft.core.Direction.NORTH));
 		((dev.wildcatter.block.BoilerBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(0, 2, 0)))).addWater(4000);
 		for (int x = 2; x <= 4; x++) {
-			wildcatter(helper, x, 0, "wool_wire_hot");
-		}
-		for (int x = 1; x <= 5; x++) {
-			wildcatter(helper, x, 1, "wool_wire_neutral");
+			wildcatter(helper, x, 0, "single_phase_cable");
 		}
 		helper.setBlock(new BlockPos(5, 2, 0), PigBarnBlocks.HEAT_LAMP);
 		HeatLampEntity lamp = (HeatLampEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(5, 2, 0)));
