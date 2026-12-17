@@ -32,7 +32,7 @@ key G farmings:pasture_gate
 ## The day
 - The controller takes in tame horses within **48** blocks. Each gets the middle block of its stall as home.
 - By night horses go to their stalls; by day out to the paddock, if there is one.
-- Each eats **2.25%** of its body weight in dry matter a day and drinks **0.05** L per kg. Foals nurse until weaning and stay by their dam's stall.
+- Each eats **2.25%** of its body weight in dry matter a day and drinks **0.05** L per kg. Foals nurse until weaning and stay by their dam's stall; without her, in a free stall if there is one.
 - A horse being ridden is out working and is skipped.
 
 ## Bedding and fitness

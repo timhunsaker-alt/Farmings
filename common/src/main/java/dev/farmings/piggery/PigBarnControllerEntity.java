@@ -251,7 +251,10 @@ public class PigBarnControllerEntity extends BlockEntity {
 		}
 	}
 
-	/** A crate for a sow due within 5 days or nursing; a pen cell for the rest; piglets go where their dam is. */
+	/**
+	 * A crate for a sow due within 5 days or nursing; a pen cell for the rest; piglets go where their dam is. One whose dam is not in the barn
+	 * keeps the crate or pen cell it had; if it had none it gets none.
+	 */
 	private void homes(List<PigEntity> members) {
 		List<BlockPos> pen = new ArrayList<>();
 		for (ShedLayout.Pos p : check.pen()) {
@@ -293,7 +296,9 @@ public class PigBarnControllerEntity extends BlockEntity {
 		for (PigEntity piglet : members) {
 			if (piglet.stage().piglet()) {
 				PigEntity dam = dams.get(piglet.damId());
-				piglet.place().assignShed(worldPosition, dam != null && dam.place().home() != null ? dam.place().home() : pen.get(0));
+				BlockPos own = piglet.place().home();
+				BlockPos kept = crates.contains(own) || pen.contains(own) ? own : null;
+				piglet.place().assignShed(worldPosition, dam != null ? dam.place().home() : kept);
 			}
 		}
 	}
@@ -351,7 +356,7 @@ public class PigBarnControllerEntity extends BlockEntity {
 		for (PigEntity p : members) {
 			if (p.stage().piglet()) {
 				BlockPos h = p.place().home();
-				boolean cold = h == null || !warmAt(level, h);
+				boolean cold = !warmAt(level, h != null ? h : p.blockPosition());     // one with no home is as warm as where it stands
 				p.setCold(cold);     // animal health: scours risk x2 while cold (docs/animal-health.md, "Risk factors")
 				if (cold) {
 					// a newborn needs 32-35 °C (Smith et al. 2019): without a lamp it loses health as a cold chick does (proposed)

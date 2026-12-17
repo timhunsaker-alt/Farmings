@@ -236,7 +236,7 @@ public class StableControllerEntity extends BlockEntity implements net.minecraft
 		return pos(pen.get(Math.min(pen.size() - 1, k * STALL_BLOCKS + STALL_BLOCKS / 2)));
 	}
 
-	/** One stall a horse; a foal goes where its dam is. */
+	/** One stall a horse; a foal goes where its dam is. One whose dam is not in the stable takes a stall no horse holds, or has no home. */
 	private void homes(List<HorseEntity> members) {
 		Set<BlockPos> taken = new HashSet<>();
 		List<BlockPos> stallCells = new ArrayList<>();
@@ -265,12 +265,32 @@ public class StableControllerEntity extends BlockEntity implements net.minecraft
 				}
 			}
 		}
+		List<HorseEntity> unhoused = new ArrayList<>();
 		for (HorseEntity foal : members) {
-			if (foal.stage().foal()) {
-				HorseEntity dam = dams.get(foal.damId());
-				foal.place().assignShed(worldPosition, dam != null && dam.place().home() != null ? dam.place().home() : stallCells.get(0));
+			if (!foal.stage().foal()) {
+				continue;
+			}
+			HorseEntity dam = dams.get(foal.damId());
+			BlockPos home = foal.place().home();
+			if (dam != null) {
+				foal.place().assignShed(worldPosition, dam.place().home());
+			} else if (!stallCells.contains(home) || !taken.add(home)) {
+				unhoused.add(foal);
 			}
 		}
+		for (HorseEntity foal : unhoused) {
+			foal.place().assignShed(worldPosition, freeStall(stallCells, taken));
+		}
+	}
+
+	/** Takes the first stall no horse holds; null if every stall is held. */
+	private static @Nullable BlockPos freeStall(List<BlockPos> stallCells, Set<BlockPos> taken) {
+		for (BlockPos c : stallCells) {
+			if (taken.add(c)) {
+				return c;
+			}
+		}
+		return null;
 	}
 
 	private void toPaddock(ServerLevel level, List<HorseEntity> members, long now) {

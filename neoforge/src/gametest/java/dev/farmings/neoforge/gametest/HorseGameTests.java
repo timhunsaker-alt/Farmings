@@ -363,6 +363,56 @@ final class HorseGameTests {
 		});
 	}
 
+	/**
+	 * Foals whose dam is not in the stable are never sent to another horse's stall. With a grown horse in each of the two stalls, two such
+	 * foals have no home, and one saved with a grown horse's stall as its home loses it. When a stall comes free one of them takes it, keeps it
+	 * and walks there; the other still has none. A grown horse that moves in takes the stall back.
+	 */
+	static void stableOrphanFoals(GameTestHelper helper) {
+		BlockPos c = buildStable(helper);
+		ServerLevel level = helper.getLevel();
+		var st = stable(helper, c);
+		st.refresh(level);
+		st.forceDayForTest(false);
+		HorseEntity mare = adult(helper, HorseBreed.THOROUGHBRED, Sex.FEMALE, 91L, new BlockPos(3, 1, 2));
+		HorseEntity stallion = adult(helper, HorseBreed.ARABIAN, Sex.MALE, 92L, new BlockPos(3, 1, 6));
+		List<HorseEntity> foals = List.of(horse(helper, HorseBreed.ARABIAN, Sex.FEMALE, 93L, 20, new BlockPos(2, 1, 4)),
+				horse(helper, HorseBreed.QUARTER_HORSE, Sex.MALE, 94L, 20, new BlockPos(4, 1, 4)));
+		for (HorseEntity h : List.of(mare, stallion)) {
+			h.setNoAi(true);
+			h.place().assignShed(c, null);
+		}
+		foals.forEach(f -> f.place().assignShed(c, null));
+		java.util.function.Supplier<String> homes = () -> "mare " + mare.place().home() + ", foals " + foals.stream().map(f -> f.stage() + " " + f.place().home() + " at " + f.blockPosition()).toList();
+		helper.runAfterDelay(45, () -> {
+			BlockPos hers = mare.place().home();
+			BlockPos his = stallion.place().home();
+			helper.assertTrue(hers != null && his != null && !hers.equals(his), Component.literal("the grown horses have a stall each"));
+			helper.assertTrue(foals.stream().allMatch(f -> f.stage() == HorseStage.FOAL && f.place().home() == null), Component.literal("no free stall, no home: " + homes.get()));
+			foals.get(0).place().assignShed(c, hers);     // as a world saved before this rule has it
+			helper.runAfterDelay(25, () -> {
+				helper.assertTrue(foals.stream().allMatch(f -> f.place().home() == null), Component.literal("it doesn't keep the mare's stall: " + homes.get()));
+				stallion.discard();
+				helper.runAfterDelay(45, () -> {
+					List<HorseEntity> in = foals.stream().filter(f -> his.equals(f.place().home())).toList();
+					helper.assertTrue(in.size() == 1 && foals.stream().filter(f -> f.place().home() == null).count() == 1, Component.literal("one foal takes the free stall " + his + ": " + homes.get()));
+					helper.runAfterDelay(100, () -> TamingGameTests.waitFor(helper, 0, 400, () -> FarmingsGameTests.fromHome(in.get(0), his) <= 1.5,
+							() -> "it should walk to the free stall: " + homes.get(), () -> {
+						helper.assertTrue(his.equals(in.get(0).place().home()), Component.literal("it keeps the stall: " + homes.get()));
+						HorseEntity filly = adult(helper, HorseBreed.ARABIAN, Sex.FEMALE, 95L, new BlockPos(3, 1, 7));
+						filly.setNoAi(true);
+						filly.place().assignShed(c, null);
+						helper.runAfterDelay(45, () -> {
+							helper.assertTrue(his.equals(filly.place().home()) && foals.stream().allMatch(f -> f.place().home() == null),
+									Component.literal("a grown horse moves in: " + filly.place().home() + ", " + homes.get()));
+							helper.succeed();
+						});
+					}));
+				});
+			});
+		});
+	}
+
 	/** An underfed horse gains no fitness from work; a fed one does. */
 	static void underfedHorseNoFitness(GameTestHelper helper) {
 		FarmingsGameTests.floor(helper);

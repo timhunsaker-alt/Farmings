@@ -23,6 +23,9 @@
 - **Crates:** a sow due within 5 days goes to a free crate and stays until weaning *(proposed: as the lambing pens)*.
 - **Piglets** stay by their dam until weaning: their home is her crate or pen cell, and they keep to it as the grown pigs keep to theirs
   (within a block of it). Until 2026-12-17 they had the home but strolled off through the barn, out from under the lamp.
+  - **Without their dam** (she died, is in the sick pen, or is not in this barn) piglets keep the crate or pen cell they had; one that had
+    none gets none and waits loose *(proposed)*. The piglets of a sow that has no place wait with her. A piglet with no home is as warm as
+    the place it stands in. Game test orphan_piglets_stay_home.
 
 ## The day
 - **Feed and water** from feeders and drinkers by class (`pigs.md`); a pig with no feeder room or water goes short.
@@ -51,4 +54,4 @@
     digester counts one kind of manure).
   - Piglets need a powered heat lamp within 3 blocks above their crate or pen cell until weaning; without one they lose health as cold
     chicks do.
-- **Tests:** game tests pig_barn_forms, sow_goes_to_crate, piglets_stay_home, piglet_cold_without_lamp, slurry_pumped_to_store, pigs_root_pasture.
+- **Tests:** game tests pig_barn_forms, sow_goes_to_crate, piglets_stay_home, orphan_piglets_stay_home, piglet_cold_without_lamp, slurry_pumped_to_store, pigs_root_pasture.

@@ -282,6 +282,53 @@ final class PigGameTests {
 		});
 	}
 
+	/**
+	 * Piglets whose dam is not in the barn get no home they did not have: a litter keeps its crate when the sow is gone, until the crate is
+	 * gone too, and a piglet bought in without her has none. That one is as warm as where it stands.
+	 */
+	static void orphanPigletsStayHome(GameTestHelper helper) {
+		BlockPos c = buildBarn(helper);
+		ServerLevel level = helper.getLevel();
+		var barn = barn(helper, c);
+		barn.forceDayForTest(false);
+		PigEntity sow = adult(helper, PigBreed.LARGE_WHITE, Sex.FEMALE, 55L, new BlockPos(4, 1, 1));
+		PigEntity boar = adult(helper, PigBreed.DUROC, Sex.MALE, 56L, new BlockPos(3, 1, 3));
+		PigEntity bought = pig(helper, PigBreed.DUROC, Sex.FEMALE, 57L, 3, new BlockPos(4, 1, 3));
+		bought.setNoAi(true);
+		for (PigEntity p : List.of(sow, boar, bought)) {
+			p.place().assignShed(c, null);
+		}
+		sow.startHeatForDisplay();
+		sow.sureConceptionForTest();
+		helper.assertTrue(sow.conceive(boar.genome(), boar.genes(), level.getGameTime()), Component.literal("she conceives"));
+		sow.setDueInForTest(3);
+		sow.forcePigletsForTest(3);
+		BlockPos crate = helper.absolutePos(new BlockPos(5, 1, 1));
+		TamingGameTests.waitFor(helper, 0, 600, () -> crate.equals(sow.place().home()) && sow.blockPosition().distManhattan(crate) <= 1,
+				() -> "she should go to the crate: " + sow.blockPosition() + "; " + barn.readout(), () -> {
+			sow.makeDueNow();
+			sow.settle(level);
+			List<PigEntity> litter = barn.members(level).stream().filter(p -> sow.herdId().equals(p.damId())).toList();
+			helper.assertTrue(litter.size() == 3, Component.literal("three piglets: " + litter.size()));
+			sow.discard();
+			java.util.function.Supplier<String> homes = () -> "bought " + bought.place().home() + ", cold " + bought.cold() + "; litter " + litter.stream().map(p -> p.place().home()).toList() + "; crate " + crate;
+			helper.runAfterDelay(45, () -> {
+				helper.assertTrue(litter.stream().allMatch(p -> crate.equals(p.place().home())), Component.literal("the litter keeps its crate: " + homes.get()));
+				helper.assertTrue(c.equals(bought.place().shedController()) && bought.place().home() == null && bought.cold(), Component.literal("one that had no home gets none, and is cold: " + homes.get()));
+				helper.setBlock(new BlockPos(4, 3, 3), dev.farmings.piggery.PigBarnBlocks.HEAT_LAMP);
+				((dev.farmings.piggery.HeatLampEntity) level.getBlockEntity(helper.absolutePos(new BlockPos(4, 3, 3)))).forceRunning(true);
+				helper.setBlock(new BlockPos(5, 1, 1), net.minecraft.world.level.block.Blocks.OAK_FENCE);
+				barn.refresh(level);
+				helper.assertTrue(barn.check().formed(), Component.literal("the barn stands without its crate: " + barn.readout()));
+				helper.runAfterDelay(45, () -> {
+					helper.assertTrue(bought.place().home() == null && !bought.cold(), Component.literal("under the lamp it is warm: " + homes.get()));
+					helper.assertTrue(litter.stream().allMatch(p -> p.place().home() == null), Component.literal("no crate, no home: " + homes.get()));
+					helper.succeed();
+				});
+			});
+		});
+	}
+
 	/** A piglet in a crate under a powered heat lamp keeps its health; one without a lamp loses some. */
 	static void pigletColdWithoutLamp(GameTestHelper helper) {
 		BlockPos c = buildBarn(helper);
