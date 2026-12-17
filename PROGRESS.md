@@ -1,6 +1,6 @@
 # Progress
 
-Phases 0-6 are done (docs/ROADMAP.md); the steps below are the history. Requires Wildcatter 0.11.0 (`gradle.properties`).
+Phases 0-6 are done (docs/ROADMAP.md); the steps below are the history. Requires Wildcatter 0.11.1 (`gradle.properties`).
 
 ## Phase 0
 
@@ -461,6 +461,13 @@ Phases 0-6 are done (docs/ROADMAP.md); the steps below are the history. Requires
   record is still read from `Health`. Game test: `health_key_keeps_hit_points` (hit points and the record survive; a 0.3.0-format save
   keeps its record).
 
+- **Key numbers (0.3.2, 2026-12-17; branch `release-0.3.2`):** Minecraft 26.3 has new key numbers, and `ManualScreen` still compared with
+  262 and 263, so the left and right arrows did not turn the sheet. It now uses `InputConstants.KEY_RIGHT` and `KEY_LEFT`. It is the
+  mod's only screen, and nothing else in the mod reads a key.
+  - Fabric client scene `keys` (`FARMINGS_ONLY=keys`): the arrows on a page of four sheets, the search box, E and Escape. It fails if a
+    check does, and it fails against the old numbers.
+  - Built against Wildcatter 0.11.1, which both loaders now require. Apart from `ManualScreen` and the version metadata, the jars'
+    contents are the same as 0.3.1's.
 - **Race gate, young at home, health leftovers (2026-12-17, branch `backlog-wave1`):** the approved backlog's first wave.
   - **Race gate:** `husbandry/racing/GateStalls` matches each horse to its nearest free stall (stalls stay one block wide). Before, a horse
     touching its neighbour's stall could be moved into it or left out: four horses in four stalls gave "3 runners".

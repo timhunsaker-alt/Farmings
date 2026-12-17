@@ -41,7 +41,7 @@ book art.
   turns with its own ‹ ›. Above the list is a **search box**: typing filters the list to pages whose title or text contains every
   word typed, ignoring case; an empty box shows the contents again.
 - **Right page:** the page being read, wrapped to the page width. A page longer than one sheet splits into sheets, turned with ‹ ›
-  and shown as "2 / 4".
+  or the left and right arrow keys, and shown as "2 / 4".
 - **Links** are underlined and open the page they name; **Back** goes back through the pages followed (up to 32).
 - The screen reopens on the last page read during the game session (not saved to disk).
 - Esc or the inventory key closes it, as any screen.
