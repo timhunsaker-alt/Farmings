@@ -2,7 +2,6 @@ package dev.farmings.entity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -101,28 +100,26 @@ public final class Placement {
 		shedController = s == Long.MIN_VALUE ? null : BlockPos.of(s);
 	}
 
-	/** The goal that follows a route, then goes to the target, else to the home cell (not while young). Outranks strolling. */
-	public Goal goal(PathfinderMob mob, BooleanSupplier young) {
-		return new PlaceGoal(mob, this, young);
+	/** The goal that follows a route, then goes to the target, else to the home cell (the young to their dam's). Outranks strolling. */
+	public Goal goal(PathfinderMob mob) {
+		return new PlaceGoal(mob, this);
 	}
 
 	private static final class PlaceGoal extends Goal {
 		private final PathfinderMob mob;
 		private final Placement p;
-		private final BooleanSupplier young;
 		/** Snagged on a gate post, it gets a nudge. */
 		private final Unstick unstick = new Unstick();
 
-		PlaceGoal(PathfinderMob mob, Placement p, BooleanSupplier young) {
+		PlaceGoal(PathfinderMob mob, Placement p) {
 			this.mob = mob;
 			this.p = p;
-			this.young = young;
 			setFlags(java.util.EnumSet.of(Flag.MOVE));
 		}
 
 		@Override
 		public boolean canUse() {
-			return p.route != null || p.target != null || (p.home != null && !young.getAsBoolean());
+			return p.route != null || p.target != null || p.home != null;
 		}
 
 		@Override

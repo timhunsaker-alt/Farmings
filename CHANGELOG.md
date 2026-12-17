@@ -7,6 +7,9 @@ Requires Wildcatter 0.11.0.
 - **Fixed: the race gate left horses out.** A horse is wider than a stall, so with the stalls side by side a horse could be moved into its
   neighbour's stall or be left out of the race. Each horse now takes the free stall nearest to it, and every horse you line up runs. If
   there are more horses than stalls, the gate tells you how many were left out.
+- **Fixed: piglets, lambs, kids and foals wandered off.** They now stay by their mother: piglets at the farrowing crate under the heat
+  lamp, lambs and kids in the lambing pen, foals at the mare's stall. Lambs and kids still go out to graze from two weeks old, and foals
+  go out to the paddock by day.
 
 ## v0.3.1 (2026-12-09): saves and the parlor lane
 

@@ -683,7 +683,7 @@ public class HorseEntity extends AbstractHorse implements Wild.Animal, dev.farmi
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new PanicGoal(this, 1.2));
-		this.goalSelector.addGoal(3, new NotRidden(place().goal(this, this::isBaby)));
+		this.goalSelector.addGoal(3, new NotRidden(place().goal(this)));
 		this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
 		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
 		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));

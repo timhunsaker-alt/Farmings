@@ -21,6 +21,8 @@
   citing PIH-55). Sows and boars take **2 blocks**: a gestating sow on slats "16" sq ft (1.49 m²). Each pen run holds one group: sows,
   growers, or a boar *(proposed)*.
 - **Crates:** a sow due within 5 days goes to a free crate and stays until weaning *(proposed: as the lambing pens)*.
+- **Piglets** stay by their dam until weaning: their home is her crate or pen cell, and they keep to it as the grown pigs keep to theirs
+  (within a block of it). Until 2026-12-17 they had the home but strolled off through the barn, out from under the lamp.
 
 ## The day
 - **Feed and water** from feeders and drinkers by class (`pigs.md`); a pig with no feeder room or water goes short.
@@ -49,4 +51,4 @@
     digester counts one kind of manure).
   - Piglets need a powered heat lamp within 3 blocks above their crate or pen cell until weaning; without one they lose health as cold
     chicks do.
-- **Tests:** game tests pig_barn_forms, sow_goes_to_crate, piglet_cold_without_lamp, slurry_pumped_to_store, pigs_root_pasture.
+- **Tests:** game tests pig_barn_forms, sow_goes_to_crate, piglets_stay_home, piglet_cold_without_lamp, slurry_pumped_to_store, pigs_root_pasture.

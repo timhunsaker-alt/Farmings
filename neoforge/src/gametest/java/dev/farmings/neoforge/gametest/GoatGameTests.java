@@ -241,6 +241,37 @@ final class GoatGameTests {
 		});
 	}
 
+	/** Newborn kids stay in the kidding pen with the doe, as lambs do; one put down across the pen walks back. */
+	static void kidsStayHome(GameTestHelper helper) {
+		BlockPos c = SheepGameTests.buildShed(helper);
+		ServerLevel level = helper.getLevel();
+		var shed = SheepGameTests.shed(helper, c);
+		SheepGameTests.fill(helper);
+		shed.forceDayForTest(true);
+		BlockPos jug = helper.absolutePos(new BlockPos(5, 1, 1));
+		GoatEntity doe = adult(helper, GoatBreed.SAANEN, Sex.FEMALE, 75L, new BlockPos(4, 1, 1));
+		GoatEntity buck = adult(helper, GoatBreed.BOER, Sex.MALE, 76L, new BlockPos(3, 1, 3));
+		horned(doe);
+		horned(buck);
+		doe.assignShed(c, null);
+		buck.assignShed(c, null);
+		doe.setDayOfYearForTest(273);
+		doe.settle(level);
+		doe.startHeatForDisplay();
+		doe.settle(level);
+		helper.assertTrue(doe.pregnant(), Component.literal("the buck serves her: " + doe.readout()));
+		doe.setDueInForTest(2);
+		doe.forceKidsForTest(2);
+		TamingGameTests.waitFor(helper, 0, 600, () -> jug.equals(doe.home()) && doe.blockPosition().distManhattan(jug) <= 1,
+				() -> "she should go to the kidding pen: " + doe.blockPosition() + "; " + shed.readout(), () -> {
+			doe.makeDueNow();
+			doe.settle(level);
+			List<GoatEntity> kids = around(helper, GoatEntity.class).stream().filter(g -> g.stage() == GoatStage.KID).toList();
+			helper.assertTrue(kids.size() == 2 && kids.stream().allMatch(k -> jug.equals(k.home())), Component.literal("twins, homed in the kidding pen"));
+			FarmingsGameTests.staysHome(helper, kids, jug, helper.absolutePos(new BlockPos(2, 1, 3)));
+		});
+	}
+
 	/** On pasture a goat beside leaves browses half its feed from them, so it grazes fewer grass blocks than a goat in the open. */
 	static void goatBrowsesBesideLeaves(GameTestHelper helper) {
 		BlockPos c = SheepGameTests.buildShed(helper);

@@ -13,6 +13,8 @@
 
 ## The day
 - **By night** each horse goes to its stall; **by day** out to the paddock if there is one, else it stays in.
+- **Foals** nurse until weaning, so a foal stays by its dam: its home is her stall, and it keeps to it as she does (within a block of the
+  stall's middle). By day it goes out to the paddock with the herd. Until 2026-12-17 foals strolled off from the stall.
 - **Feed and water:** 2.25% of body weight in dry matter and 0.05 L of water per kg a day (`horses.md`), from the rack and trough, or
   grazed in the paddock (1.5 kg DM a grass block, as sheep).
 - **Bedding and manure:** each stall keeps a straw store, as the sheep shed's (`husbandry/shed/ShedBedding`): manure at 5.1% of body
@@ -38,4 +40,4 @@
   - **Fitness and feed:** a horse fed under 95% of its need gains no fitness from work *(proposed tolerance)*. The readout lists every
     horse's fitness, fed and watered shares.
 - **Training** is riding: fitness builds with galloping (horses.md). No lunge line or walker in this pass.
-- **Tests:** game tests stable_forms, stable_houses_feeds_beds, underfed_horse_no_fitness.
+- **Tests:** game tests stable_forms, stable_houses_feeds_beds, foal_stays_home, underfed_horse_no_fitness.

@@ -35,6 +35,7 @@ key W farmings:water_trough
 - In clear weather the flock goes out by day. A grazed grass block gives **1.5** kg of dry matter and turns to dirt; grass spreads back.
 - At dusk or in rain they come home to hay (**85** kg of dry matter a block) and water.
 - A ewe due within **3** real days goes to a free lambing pen and stays **2** real days after lambing.
+- Lambs and kids stay by their dam's place in the shed. They go out to graze from **14** real days old.
 
 ## Bedding
 - Put straw in by hand or hopper: loose straw or a straw bale, up to **1,000** kg. Each housed sheep uses **1** kg a day.

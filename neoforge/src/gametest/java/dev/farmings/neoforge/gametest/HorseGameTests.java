@@ -332,6 +332,37 @@ final class HorseGameTests {
 		});
 	}
 
+	/** A foal stays by its dam's stall: born there it doesn't stroll off, and put down at the far end of the stable it walks back. */
+	static void foalStaysHome(GameTestHelper helper) {
+		BlockPos c = buildStable(helper);
+		ServerLevel level = helper.getLevel();
+		var st = stable(helper, c);
+		st.refresh(level);
+		st.forceDayForTest(false);
+		HorseEntity mare = adult(helper, HorseBreed.THOROUGHBRED, Sex.FEMALE, 64L, new BlockPos(3, 1, 2));
+		HorseEntity stallion = adult(helper, HorseBreed.ARABIAN, Sex.MALE, 65L, new BlockPos(3, 1, 6));
+		mare.place().assignShed(c, null);
+		stallion.place().assignShed(c, null);
+		mare.forceDayOfYearForTest(120);
+		mare.sureConceptionForTest();
+		mare.settle(level);
+		mare.startHeatForDisplay();
+		mare.settle(level);
+		helper.assertTrue(mare.pregnant(), Component.literal("served: " + mare.readout()));
+		TamingGameTests.waitFor(helper, 0, 600, () -> mare.place().home() != null && mare.blockPosition().distManhattan(mare.place().home()) <= 1,
+				() -> "the mare should go to her stall " + mare.place().home() + ", is at " + mare.blockPosition(), () -> {
+			BlockPos home = mare.place().home();
+			mare.makeDueNow();
+			mare.settle(level);
+			List<HorseEntity> foals = st.members(level).stream().filter(h -> h.stage() == HorseStage.FOAL).toList();
+			helper.assertTrue(foals.size() == 1 && home.equals(foals.get(0).place().home()), Component.literal("a foal, homed in its dam's stall"));
+			// put down at the end of the stable furthest from the stall
+			BlockPos north = helper.absolutePos(new BlockPos(3, 1, 1));
+			BlockPos south = helper.absolutePos(new BlockPos(3, 1, 8));
+			FarmingsGameTests.staysHome(helper, foals, home, north.distSqr(home) > south.distSqr(home) ? north : south);
+		});
+	}
+
 	/** An underfed horse gains no fitness from work; a fed one does. */
 	static void underfedHorseNoFitness(GameTestHelper helper) {
 		FarmingsGameTests.floor(helper);

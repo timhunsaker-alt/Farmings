@@ -464,6 +464,8 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
 - **Race gate, young at home, health leftovers (2026-12-17, branch `backlog-wave1`):** the approved backlog's first wave.
   - **Race gate:** `husbandry/racing/GateStalls` matches each horse to its nearest free stall (stalls stay one block wide). Before, a horse
     touching its neighbour's stall could be moved into it or left out: four horses in four stalls gave "3 runners".
+  - **The young stay by their dams:** piglets, lambs, kids and foals had their dam's crate, pen or stall as home but never walked to it
+    (`Placement.goal` skipped the young). They now follow the grown animals' rule. Calves are unchanged.
 
 ## Known gaps
 - **Animal health:** Marek's sitting pose is not drawn; an orphan's double scours risk is not wired (the young keep no dam link); the

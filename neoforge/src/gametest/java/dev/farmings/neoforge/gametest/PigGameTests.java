@@ -256,6 +256,32 @@ final class PigGameTests {
 				() -> "she should go to the crate: home " + sow.place().home() + ", at " + sow.blockPosition() + "; " + barn.readout(), helper::succeed);
 	}
 
+	/** A litter stays by the sow's crate: ten piglets born in it don't stroll off, and one put down across the pen walks back. */
+	static void pigletsStayHome(GameTestHelper helper) {
+		BlockPos c = buildBarn(helper);
+		ServerLevel level = helper.getLevel();
+		var barn = barn(helper, c);
+		barn.forceDayForTest(false);
+		PigEntity sow = adult(helper, PigBreed.LARGE_WHITE, Sex.FEMALE, 53L, new BlockPos(4, 1, 1));
+		PigEntity boar = adult(helper, PigBreed.DUROC, Sex.MALE, 54L, new BlockPos(3, 1, 3));
+		sow.place().assignShed(c, null);
+		boar.place().assignShed(c, null);
+		sow.startHeatForDisplay();
+		sow.sureConceptionForTest();
+		helper.assertTrue(sow.conceive(boar.genome(), boar.genes(), level.getGameTime()), Component.literal("she conceives"));
+		sow.setDueInForTest(3);
+		sow.forcePigletsForTest(10);
+		BlockPos crate = helper.absolutePos(new BlockPos(5, 1, 1));
+		TamingGameTests.waitFor(helper, 0, 600, () -> crate.equals(sow.place().home()) && sow.blockPosition().distManhattan(crate) <= 1,
+				() -> "she should go to the crate: " + sow.blockPosition() + "; " + barn.readout(), () -> {
+			sow.makeDueNow();
+			sow.settle(level);
+			List<PigEntity> piglets = barn.members(level).stream().filter(p -> p.stage() == PigStage.PIGLET).toList();
+			helper.assertTrue(piglets.size() == 10 && piglets.stream().allMatch(p -> crate.equals(p.place().home())), Component.literal("ten piglets, homed in the crate"));
+			FarmingsGameTests.staysHome(helper, piglets, crate, helper.absolutePos(new BlockPos(2, 1, 3)));
+		});
+	}
+
 	/** A piglet in a crate under a powered heat lamp keeps its health; one without a lamp loses some. */
 	static void pigletColdWithoutLamp(GameTestHelper helper) {
 		BlockPos c = buildBarn(helper);

@@ -48,6 +48,8 @@ she lambs in the pen.
   *proposed*: any rain brings them in).
   - Each sheep is sent to a grass cell and picks another every 30 seconds, so the flock spreads and grazes.
   - Ewes in lambing pens and lambs younger than 14 real days stay in.
+- **Indoors** every animal keeps to its pen cell, lambs and kids to their dam's, so a newborn stays in the lambing pen with her. Until
+  2026-12-17 the young had the home but strolled off from it. Game tests lambs_stay_home, kids_stay_home.
 - **At dusk, in rain, or when the pasture is lost:** the flock comes home to its pen cells.
 
 ## Feeding and water

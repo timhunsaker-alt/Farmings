@@ -327,6 +327,32 @@ final class SheepGameTests {
 				() -> "she should be given the lambing pen " + jug + " and walk to it: home " + ewe.home() + ", at " + ewe.blockPosition() + ", pregnant " + ewe.pregnant() + ", due in " + ewe.daysToLambing() + "; " + shed.readout(), helper::succeed);
 	}
 
+	/** Newborn twins stay in the lambing pen with the ewe, with the flock's pasture open by day; one put down across the pen walks back. */
+	static void lambsStayHome(GameTestHelper helper) {
+		BlockPos c = buildShed(helper);
+		ServerLevel level = helper.getLevel();
+		dev.farmings.shed.ShedControllerEntity shed = shed(helper, c);
+		fill(helper);
+		shed.forceDayForTest(true);
+		BlockPos jug = helper.absolutePos(new BlockPos(5, 1, 1));
+		SheepEntity ewe = adult(helper, SheepBreed.EAST_FRIESIAN, Sex.FEMALE, 73L, new BlockPos(4, 1, 1));
+		SheepEntity ram = adult(helper, SheepBreed.SUFFOLK, Sex.MALE, 74L, new BlockPos(3, 1, 3));
+		ewe.assignShed(c, null);
+		ram.assignShed(c, null);
+		ewe.startHeatForDisplay();
+		helper.assertTrue(ewe.conceive(ram.genome(), ram.genes(), level.getGameTime()), Component.literal("she should conceive"));
+		ewe.setDueInForTest(2);
+		ewe.forceLambsForTest(2);
+		TamingGameTests.waitFor(helper, 0, 600, () -> jug.equals(ewe.home()) && ewe.blockPosition().distManhattan(jug) <= 1,
+				() -> "she should go to the lambing pen: " + ewe.blockPosition() + "; " + shed.readout(), () -> {
+			ewe.makeDueNow();
+			ewe.settle(level);
+			List<SheepEntity> lambs = around(helper, SheepEntity.class).stream().filter(s -> s.stage() == SheepStage.LAMB).toList();
+			helper.assertTrue(lambs.size() == 2 && lambs.stream().allMatch(l -> jug.equals(l.home())), Component.literal("twins, homed in the lambing pen"));
+			FarmingsGameTests.staysHome(helper, lambs, jug, helper.absolutePos(new BlockPos(2, 1, 3)));
+		});
+	}
+
 	/** On pasture a sheep grazes: grass turns to dirt and she is fed with no hay in the racks. */
 	static void grazingFeeds(GameTestHelper helper) {
 		BlockPos c = buildShed(helper);

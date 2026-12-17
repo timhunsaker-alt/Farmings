@@ -38,7 +38,7 @@ key L farmings:heat_lamp
 - The controller takes in tame pigs within **48** blocks.
 - One block holds one pig of **45** kg or more, or two smaller ones. Sows and boars take **2** blocks.
 - A feeder serves **5** pigs and a drinker **12**; the readout shows the room.
-- A sow due within **5** days moves to a free crate and stays until weaning. Piglets without a powered lamp get cold and lose health.
+- A sow due within **5** days moves to a free crate and stays until weaning. Her piglets stay by her. Piglets without a powered lamp get cold and lose health.
 - Manure falls through the slats into the pit: **0.5** m³ of pit per pen block. A full pit makes the barn dirty.
 
 ## Slurry
