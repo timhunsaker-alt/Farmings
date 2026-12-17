@@ -9,7 +9,7 @@ import net.minecraft.client.gui.components.EditBox;
 /**
  * The screen that reads the keyboard itself, driven by key presses (FARMINGS_ONLY=keys): the Field Manual's sheets on the arrows, its
  * search box, and the keys that close it. Each press goes through the game's own keyboard handler with the key's number in
- * {@link InputConstants}; what it did is read from the screen. Unlike the other client scenes this one fails when a check does.
+ * {@link InputConstants}; what it did is read from the screen. A failed check fails the run.
  */
 final class KeyClientScenes {
 	private final ClientGameTestContext context;
