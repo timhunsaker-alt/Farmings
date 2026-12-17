@@ -35,8 +35,8 @@ Target weight by age, straight lines between points (fractions of the breed's ma
 - Weight is updated in the once-a-second bookkeeping from the real days that passed (`Growth.gainKg(breed, ageDays, days, fed)`, plain Java).
 - **Pregnancy, lactation, condition:** no weight swings in this version.
 
-## Feeding calves *(DECISION)*
-Calves eat no hay yet (`Hay.dryMatterIntakeOrStandIn`). Options:
+## Feeding calves (settled 2026-11-08: option 1)
+Calves eat no hay yet (`Hay.dryMatterIntakeOrStandIn`). The options were:
 1. **Calves grow on the target curve with no feed need** (simplest; real calves drink milk and starter, which is not built). Heifers and bulls housed in a barn are
    fed like cows at the stand-in 2.2% intake and grow by their fed fraction; animals outside the barn grow at 100% (pasture assumed) *(proposed)*.
 2. Outside the barn nothing grows until they are housed (forces the player to build the barn).

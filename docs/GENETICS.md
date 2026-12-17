@@ -42,7 +42,7 @@ tier bands, the large statistical gates. The breeding seed uses a world-derived 
 - **Sex.** Every animal is male or female. FarmChain's dairy MVP was females; Farmings adds males, mating and sire choice.
   The sex-linked parts of the model are a **DECISION** to settle in the cattle doc.
 - **Species and breeds.** BREED-SPEC lists 30 dairy breeds. Farmings starts with a small set of cattle breeds from that list
-  (the choice is a **DECISION**, in `docs/animals/cattle.md`) and adds sheep and chickens with their own real breeds.
+  (Holstein, Jersey, Brown Swiss, Gyr, Angus and Wagyu, chosen 2026-11-07; `docs/animals/cattle.md`) and adds sheep and chickens with their own real breeds.
   Breed baseline scores are FarmChain's game-balance targets (0-100), not real-world breed averages, and must be
   simulation-tested. Say that in the Field Manual.
 - **Time.** FarmChain days are an abstraction. Farmings ties lifecycle (gestation, lactation, age) to Minecraft days with a

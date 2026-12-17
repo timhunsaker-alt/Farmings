@@ -97,10 +97,9 @@ since laying *(proposed thresholds)*:
 ## Poultry litter
 - **What it is:** the coop's litter (`coop.md`) comes out as **poultry litter** items (10 kg each, *proposed*).
 - **Where it goes:**
-  - The Phase 3 compost line (`docs/waste.md`) is not built yet. Until it is, poultry litter can go into the vanilla composter with
-    a **0.85** chance per item to add a layer (vanilla's chance for bread) *(proposed)*.
+  - The compost windrow (`docs/multiblocks/compost.md`, built in Phase 3) takes it as an input.
+  - It also goes into the vanilla composter, with a **0.85** chance per item to add a layer (vanilla's chance for bread) *(proposed)*.
   - The barn's manure item is unchanged.
-- **Later:** when the compost line is built, litter is one of its inputs.
 
 ## Not in this pass
 - Pasteurised or liquid eggs.

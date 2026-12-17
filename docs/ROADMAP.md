@@ -59,7 +59,7 @@ size, the NeoForge client and a sourcing sweep over every doc.
 - An in-game guide (`docs/field-manual.md`): a custom screen with chapters, contents, search, links, item icons and multiblock grids;
   how to play plus the key figures, each checked against its doc at build time; given on first join and crafted from a book and wheat.
 
-## Phase 6 — Animal health — built 2026-11-19 (picked by Tim 2026-11-19; branch `animal-health-spec`)
+## Phase 6 — Animal health — done 2026-11-20 (picked by Tim 2026-11-19; released as v0.2.0, finished in v0.2.1)
 Disease, a vet cycle and quarantine. Starts with a spec (real counterpart, sourced values, questions decided on recommendation).
 Spec `docs/animal-health.md` and `docs/multiblocks/isolation-pen.md`, approved 2026-11-19 (all eight questions answered with the
 recommended option, `docs/questions/animal-health.md`); built the same day.
@@ -67,8 +67,9 @@ recommended option, `docs/questions/animal-health.md`); built the same day.
 ## Ideas (not scheduled, not in code)
 - More species: goats, geese and guinea fowl done (Step 17, 2026-11-13); pigs (with a pig barn and pork curing) and horses (ridden,
   bred for racing on a track you build) done (Step 18, 2026-11-13). The species list is complete.
-- Animal health follow-ons: drawn sick poses and the leg band; parasites; metabolic disease; scrapie (PRNP) and Marek's (B21) resistance loci.
-- Seasons and pasture rotation; manure handling and fertilizer.
+- Animal health follow-ons (the drawn poses and the leg band are built, v0.2.1 and 2026-12-17): parasites; metabolic disease; scrapie (PRNP) and Marek's (B21) resistance loci.
+- Seasons and pasture rotation. (Manure handling and fertilizer were built with Phases 1 and 3: the barn's scraper and pit, the compost
+  windrow, the digester and the gantry's spreader.)
 - A plain-text genome code (see GENETICS.md; needs a rules check).
 - **Easter egg: milk armor** (Tim, 2026-11-07). See `docs/milk-armor.md`.
 - **Cheese armor** (Tim, 2026-11-25), milk armor pressed into cheese: built 2026-11-25. See `docs/cheese-armor.md`.

@@ -48,11 +48,11 @@ into the tank (1.03 kg per litre, 35 C), and goes home. Pump 4 kW, chiller 2.2 k
 35 C to 4 C in 14,400 ticks (the manufacturer's 3 h, scaled 15:1); above 10 C the tank is WARM (the Grade "A" limit: "blend temperature after the first milking and subsequent milkings does not exceed 10ºC (50ºF)", [PMO 2013, Section 7](https://www.extension.purdue.edu/4-H/_docs/2013-pmo-final-section-7-grade-a-standards.pdf)); warm only blocks a **new milking session** (Tim chose this 2026-11-09 after the first client screenshots showed one cow's 35 C milk stopping the rest of the herd): milk keeps going in while the last of it went in under 6,000 ticks ago *(proposed)*. Faults: NO POWER,
 TANK FULL, TANK WARM. An empty bucket on the tank takes 10 L as a milk bucket *(proposed)*. Not built: spoilage, processing, models.
 
-## DECISIONS for Tim
+## Decisions (settled 2026-11-08: the spec was approved and built)
 1. ~~Which lactation source?~~ Decided 2026-11-08: scale to the USDA average; built in `husbandry/Lactation`. (Was: The Wisconsin Wood's parameters above give Holstein about 13,200 kg per lactation, above the national average. Options: (a) use them as is, (b) scale to the USDA average, (c) find a better source first. No Brown Swiss or Gyr shapes exist yet.)
 2. ~~Whether to build milk as a plain-Java curve~~ Decided yes, built ( (breed + days in milk + genome milk-yield trait) before any parlor blocks).
-3. Sizes: 1 cell per cow in the parlor; vacuum pump 4 kW; bulk-tank chiller 2.2 kW; tank capacity (a 2 x 2 x 2 tank holding 1,000 L is my suggestion, not a source). Approve, change, or ask me to look for datasheets first.
-4. Approve the whole parlor spec (parts, how it runs) so building can start.
+3. Sizes, approved as built (vacuum pump 4 kW, tank 1,000 L; the sourcing pass later made the chiller 2.6 kW): 1 cell per cow in the parlor; vacuum pump 4 kW; bulk-tank chiller 2.2 kW; tank capacity (a 2 x 2 x 2 tank holding 1,000 L is my suggestion, not a source). Approve, change, or ask me to look for datasheets first.
+4. ~~Approve the whole parlor spec (parts, how it runs) so building can start.~~ Approved 2026-11-08.
 
 ## Built later (2026-11-09)
 The bulk tank tracks the milk's fat and protein by volume. Each cow's milk goes in with her own fat (her breed's, moved by her butterfat

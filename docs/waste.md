@@ -1,6 +1,7 @@
 # Waste, biogas and fertilizer
 
-**Status: first draft, 2026-11-07. Nothing here is built.** Same marks as `docs/animals/cattle.md`: **TO VERIFY** is a figure
+**Status: built** (first draft 2026-11-07): collection in the barn with Phase 1, the compost windrow and the digester with Phase 3
+(`multiblocks/compost.md`, `multiblocks/digester.md`), slurry with the pig barn. Same marks as `docs/animals/cattle.md`: **TO VERIFY** is a figure
 without a good primary source, **DECISION** is open.
 
 ## Idea (Tim, 2026-11-07)
@@ -63,7 +64,7 @@ become fertilizer. This follows how real farms use a digester and a solids separ
 - **Biogas into Wildcatter:** biogas burns in a gas engine-generator. Wildcatter already has gas gensets at 480 V three-phase. Wildcatter 0.6.0
   added the pipe product for it (see "Biogas fuel" below); the gas holder offers it and a Wildcatter gas set burns it (built, Phase 3).
 - Digester parts as a multiblock of real parts (spec first): feed pit and pump, digester tank with heating and mixer, gas holder,
-  gas conditioning, engine-generator. The spec file is `docs/multiblocks/digester.md` and does not exist yet.
+  gas conditioning, engine-generator. Spec and build: `docs/multiblocks/digester.md`.
 
 ## Separator
 A mechanical separator (a screw press or a centrifuge) splits digestate into solids and liquid. Solids go on to composting
@@ -95,8 +96,8 @@ A mechanical separator (a screw press or a centrifuge) splits digestate into sol
   into the field.
 
 ## Poultry litter (2026-11-11)
-The coop collects poultry litter (`docs/multiblocks/coop.md`): 10 kg items *(proposed)*. Until the compost line is built, litter goes
-into the vanilla composter (`docs/eggs.md`). It is an input to the compost line when that is built.
+The coop collects poultry litter (`docs/multiblocks/coop.md`): 10 kg items *(proposed)*. It is an input to the
+compost windrow (`docs/multiblocks/compost.md`), and goes into the vanilla composter too (`docs/eggs.md`).
 
 ### Sourcing pass, 2026-11-12
 - Resolved: the hygiene and mastitis effect (Schreiner & Ruegg 2003), the OMAFA yields, digestate nitrogen (MSU E3080).

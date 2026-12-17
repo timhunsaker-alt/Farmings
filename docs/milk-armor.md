@@ -12,12 +12,13 @@ a spoiled piece keeps its durability.
 Real milk spoils without refrigeration. The joke is that you wore the milk too long.
 
 ## Rules as understood
-- Recipe: buckets of milk plus the ingredients of the matching armor piece. Which ingredients is a **DECISION**.
+- Recipe: buckets of milk plus the ingredients of the matching armor piece. Built 2026-11-09 as the vanilla
+  armor shapes with milk buckets as the material (docs/recipes.md).
 - Freshness is per piece and starts when it is crafted. A day cycle is one Minecraft day (20 minutes; the same unit as a game day).
 - Stats: copied from vanilla netherite armor, never hardcoded here, so they follow the game's version.
 - Once spoiled: the wearer gets a sickness status effect for as long as any spoiled piece is worn. Taking the piece off ends it.
 
-## Decisions (open)
+## Decisions (1, 2, 4 and 5 settled as built 2026-11-09; 3 is still an idea)
 1. Which effect. **Recommended: Hunger and Nausea.** Not poison or wither, because the effect must not kill.
 2. Does a spoiled piece keep its durability? **Recommended: yes**, so removing it is the only fix.
 3. Can it be made fresh again? **Idea, not decided:** chilling it in a Wildcatter-powered cold room would pause the clock, which

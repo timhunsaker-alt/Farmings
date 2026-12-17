@@ -84,7 +84,7 @@ the span as the working width.
   - Mown perennials keep their swath on the regrowing plant, as a `swath` property drawn over the crop.
   - The combine's straw is a `swath` block.
   - The cab times each row's drying in real days and pauses it in rain.
-  - Hand raking is not built.
+  - Hand raking: a hoe rakes a swath (built 2026-11-11, below; game test hoe_rakes_swath).
 - **What the tools take:**
   - The harvester also takes ripe vanilla crops, with their own drops.
   - The seed drill sows any crop seed, vanilla seeds included.

@@ -1,6 +1,6 @@
 # Progress
 
-Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires Wildcatter 0.8.1.
+Phases 0-6 are done (docs/ROADMAP.md); the steps below are the history. Requires Wildcatter 0.11.0 (`gradle.properties`).
 
 ## Phase 0
 
@@ -469,6 +469,7 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
   - **Orphans:** a calf, lamb or kid whose dam is gone has double the scours risk (`Health.orphan`, `Risk.ORPHAN_FACTOR`).
   - **Marek's sitting pose** is drawn (`FowlModel.sitMareks`, sign `HealthSigns.MAREKS`).
   - **Old footbaths** (placed before 0.2.1) draw their real level as soon as they load.
+  - **Docs:** stale status lines and settled DECISION marks corrected in the specs, the roadmap and this file.
   - Unit tests `GateStallsTest` and `HealthModelTest.orphansHaveDoubleTheScoursRisk`. Game tests: 7 new (`race_full_gate`,
     `piglets_stay_home`, `lambs_stay_home`, `kids_stay_home`, `foal_stays_home`, `orphan_doubles_scours`,
     `footbath_old_save_shows_level`), `signs_synced_for_drawing` covers Marek's. Client scene `FARMINGS_ONLY=smallfixes` (or `marek`,
@@ -498,8 +499,9 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
   - ~~the digester tank and the TMR mixer are single blocks~~ (full size, built 2026-11-12);
   - ~~belts are level only, and items riding a belt are not drawn~~ (built 2026-11-12);
   - ~~the gantry steps as blocks; hand raking~~ (the lift and hand raking built 2026-11-12);
-  - the silo takes its whole 10.5% dry-matter loss at filling;
-  - the scene's gas set runs with no electrical load on it, so it idles (61 m³/h).
+  - ~~the silo takes its whole 10.5% dry-matter loss at filling~~ (over time, built 2026-11-11: 2.5% at fill, the rest in fermenting and
+    storage; game test `silo_loss_over_storage`);
+  - ~~the scene's gas set runs with no electrical load on it~~ (it powers the digester's mixer, and the scene checks that it does).
 - **Phase 3 proposals with no source:** see the *(proposed)*, NOT FOUND and TO VERIFY marks in `docs/crops.md`, `docs/conveyors.md` and
   the five Phase 3 multiblock docs (among them the gantry span, bin and rake/spreader power, the gas holder and digestate tank sizes,
   the press motor and split, ration score shapes and floors, and fish meal and limestone analyses).
@@ -523,7 +525,7 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
   - Tim's answers (2026-11-12): ducks hatch 50/50; Dorpers stay polled; the Silkie keeps the European standard's figures; the
     lactating cow's intake stays 2.7%.
 - Proposed values with no source are marked in the docs (dirty-stall effect, beef baselines, Wagyu bonus, steak food values, creamery sizes and motor powers, press time, store sizes, the room-temperature shelf life of perishables, the cold room's COP and size limits, lane length, coat founder weights for Jersey, Brown Swiss and Gyr, body proportions).
-- The Fabric client game test takes screenshots and recordings; it asserts nothing.
+- The Fabric client game test takes screenshots and recordings. It checks one thing: that the gas set powers the digester's mixer.
 - The NeoForge client launches to the title screen (2026-11-12), on Wildcatter 0.6.1, which registers its PLC client handler itself
   (the fix for "missing client-side handlers: [wildcatter:plc]"). Its in-world scenes are all on Fabric's client game test.
 - ~~Cattle are textures on the vanilla cow model~~ Fixed 2026-11-09: their own model, coats from the coat genes (cattle.md, "Models and coats").

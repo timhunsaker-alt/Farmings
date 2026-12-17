@@ -1,6 +1,6 @@
 # Breeding and calving (APPROVED by Tim 2026-11-08; natural service built)
 
-**Status: draft 2026-11-08. Nothing here is built.** *(proposed)* = a proposal. *(unverified)* = no good source yet. Figures already
+**Status: built** (draft 2026-11-08; the "Built" sections below say what and when). *(proposed)* = a proposal. *(unverified)* = no good source yet. Figures already
 in [cattle.md](cattle.md) are cited there and only referred to here.
 
 **Decided with Tim, 2026-11-08:** a cow can be bred **both** by a bull (natural service) and by a straw (artificial insemination);
@@ -35,7 +35,7 @@ and at 55% of mature weight; first two calves heifers, the third a bull, then 50
 ## Pregnancy and calving
 - The sire's genome is saved on the dam from conception to calving (it survives save and chunk unload, like all state).
 - At the due date a calf spawns beside the dam from `Offspring.create(dam, sire, seed, rules, forcedSex)`; the seed derives from the world key, dam and the calving tick so it is deterministic.
-- Sex: the dam's calf number decides: first two heifers, third a bull, then 50/50 (already decided). "Calf number" is counted **per player**, as in FarmChain's tutorial *(DECISION: per player, or per dam? The first-calf rule only makes sense per player or per farm. Proposal: per world, simplest.)*
+- Sex: the dam's calf number decides: first two heifers, third a bull, then 50/50 (already decided). "Calf number" is counted **per player**, as in FarmChain's tutorial (decided 2026-11-08, see below: the barn's owner is the first player to read its controller).
 - The calf is a baby (stage CALF), weighs *(unverified)* at birth, and follows the existing growth rules.
 - The dam becomes a lactating cow on the calving tick; days in milk count from it; `hasCalved` is set; the **wait period** and the 60-day dry period then apply as in cattle.md.
 - The dam does not die in calving (no mortality in this version).
@@ -43,7 +43,7 @@ and at 55% of mature weight; first two calves heifers, the third a bull, then 50
 
 ## What a sire needs
 - A bull must be a mature male with a genome (a "founder" or bred calf). A bull's own score does not change the calf's expressed scores except through the allele inheritance that already exists in `genetics`.
-- Beef breeds (Angus, Wagyu) have no genetic baselines yet (open decision in cattle.md), so they **cannot** sire or dam a genome calf yet. Until Tim decides that, crossing them is **not built**.
+- Beef breeds (Angus, Wagyu) sire and bear genome calves like the dairy breeds (built 2026-11-09, see "beef crosses" below; game test angus_wagyu_cross). Beef cows calve but are never milked.
 
 ## Game tests (to add with the code)
 `heifer_comes_into_heat`, `bull_serves_cow_in_heat`, `straw_inseminates`, `calf_is_born_beside_dam`, `first_two_calves_are_heifers`, `dam_lactates_after_calving`, `sire_survives_save`.

@@ -1,6 +1,6 @@
 # Cattle
 
-**Status: first draft, 2026-11-07. Nothing here is built.** Real figures carry a source. A line marked **TO VERIFY** has a
+**Status: built** (first draft 2026-11-07; the "Built" sections below say what and when). Real figures carry a source. A line marked **TO VERIFY** has a
 figure from memory or from a source that is not the primary one, and must be checked before code uses it. A line marked
 **DECISION** is open: ask Tim, do not choose.
 
@@ -72,8 +72,8 @@ does; a well-fed one is never bred earlier than 15 months. Growth comes from the
   Built in `husbandry/Lactation`: Wood's shape from the ADSA midpoints (Holstein b 0.235 c 0.0034; Jersey b 0.18 c 0.0030), scale solved so
   the 305-day sum equals the USDA total. That gives Holstein a peak near day 69 at about 48 kg, Jersey near day 60 at about 36 kg.
   **Stand-ins (proposed):** Brown Swiss uses Holstein's shape; Gyr uses Jersey's shape with the middle of the Indian range (1,746.5 kg).
-  The first-lactation reduction (Wisconsin fits suggest about 15% less) is **not built**. The link from the genome's milk-yield trait to a yield
-  factor is **not built** (needs a decision); the function takes a factor, 1.0 = breed average.
+  The first lactation gives 15% less (Wisconsin fits; built 2026-11-09). The genome's milk-yield score over the breed's baseline is the
+  yield factor, held between 0.5 and 1.5 *(proposed)* (`Lactation.yieldFactor`, built 2026-11-08); 1.0 = breed average.
 - Milking is twice a day on a real farm; the game milks **once per game day** through the parlor and counts both milkings
   (decided with Tim, 2026-11-07). How much a milking holds is tied to the output-per-game-day decision in `docs/waste.md`.
 
@@ -123,7 +123,7 @@ Six cattle breeds to start. The first four are dairy and come from FarmChain's 3
 | WAG | Wagyu | **beef** |
 
 **Angus and Wagyu are not in FarmChain's registry.** FarmChain is dairy-only, so they have no baseline scores. They need new
-beef traits, which are all **DECISIONS** to approve:
+beef traits. These were settled and built 2026-11-09 (see "First lactation, readout, castration, beef" below for the numbers):
 - **Beef traits:** growth rate, carcass weight (dressing percentage), marbling, and the same fertility, health, longevity and
   temperament traits the dairy breeds use.
 - **Real differences to build on (from the first search):** Wagyu-sired carcasses grade clearly higher in marbling (one study:
@@ -135,10 +135,9 @@ beef traits, which are all **DECISIONS** to approve:
   [Growth and carcass characteristics of Angus and American Wagyu steers](https://twinwoodcattle.com/sites/default/files/publications/2021-01/TW455_Growth%20and%20carcass%20characteristics%20of%20Angus%20and%20American%20Wagyu%20steers.pdf);
   [Acta Univ. Agric. Silvic. Mendelianae Brun. 2018](https://acta.mendelu.cz/artkey/acu-201804-0007_analysis-of-growth-intensity-and-carcass-characteristics-of-wagyu-aberdeen-angus-crossbred-steers.php).
 - **Written exception (Tim's request, 2026-11-07): Wagyu drop more steaks than Angus.** In the real data the Wagyu advantage
-  is marbling and grade, not carcass weight, and Angus grow faster. So this is a game rule, not a realism claim. Proposal,
-  not decided: steak count comes from carcass weight and dressing percentage; marbling raises steak quality. Either way,
-  Wagyu's steak total is set higher by the breed baseline. The exact steak counts per breed and the steak grades are set in
-  the beef-traits section once the beef traits are researched (still a **DECISION**, not yet numbers).
+  is marbling and grade, not carcass weight, and Angus grow faster. So this is a game rule, not a realism claim. Built
+  2026-11-09: the steak count comes from carcass weight and dressing percentage, marbling sets the grade, and a Wagyu's steak share is
+  x 1.5 (the numbers are in "First lactation, readout, castration, beef" below).
 - Beef cows are **not milked** (recommended, 2026-11-07): their milk trait only raises their own calf.
 - **Beef cows are not milked and their meat is food, not stock.** (No selling; see Economy.)
 - **Dressing percentage:** fed beef is usually 62-64% of live weight. The four main steak cuts (strip loin, tenderloin, sirloin, ribeye)
@@ -169,10 +168,10 @@ buyer contracts are not ported. A breed's value is in what it makes and how well
 ## Waste
 Cattle make manure that must be collected. See `docs/waste.md` (collection in the barn, then composting and a methane digester).
 
-## Open decisions
-1. Beef traits and baseline scores for Angus and Wagyu, and steak counts and grades per breed. The research above (dressing 62-64%, steaks
-   8-12% of carcass, Wagyu marbling) is the basis; the numbers come next, with Tim's rule that Wagyu give more steaks.
-2. Whether a heat term is added to the UC Davis water rule, and its size (no — dropped, 2026-11-07, "no need").
+## Decisions (settled)
+1. Beef traits and baseline scores for Angus and Wagyu, steak counts and grades per breed: built 2026-11-09 with the cattle finish Tim
+   approved (below). The numbers marked *(proposed)* there have no source.
+2. A heat term in the UC Davis water rule: no, dropped 2026-11-07 ("no need").
 
 Decided 2026-11-07: time scale 1 game day = 15 real days; one milking per game day, one real day's output; hay block = 100 kg
 (fresh weight); UC Davis water rule; first two calves heifers, third a bull; beef cows are not milked.
