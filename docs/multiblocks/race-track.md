@@ -46,6 +46,13 @@ sold (VISION.md).
   the true perimeter, `TrackShapeTest`). Races run **counter-clockwise seen from above**, as in American racing *(proposed)*.
 - **Stalls** are the track blocks straight across the track from the gate; the track must be at least 3 wide there. A **finish post**
   must stand beside the track.
+- **Who gets which stall** (fixed 2026-12-17): a horse is 1.4 blocks wide and a stall is one block, so a horse standing in its own stall
+  also reaches into the stalls beside it. Every horse at the gate is matched to the **nearest free stall**, the closest pairs first,
+  measured from the middle of the horse to the middle of the stall; a stall takes one horse. A horse whose middle is over a stall is lined
+  up, and always gets a stall while one is free. A horse that only reaches into the stalls from outside them takes one it touches, if no
+  lined-up horse and no closer one has it. Horses lined up beyond the number of stalls are left out, and the gate says how many.
+  (Before, each stall took the first horse that touched it: a horse could be moved into its neighbour's stall, or be left out of the
+  race.) Code `husbandry/racing/GateStalls`.
 - **Differences from the spec above:**
   - **The finish is the distance, not the post:** each horse's progress is measured along the centre line from where it started, and
     it is timed (to the tick, 0.05 s) when it has covered the race distance, wherever on the loop that falls. The post is where you
@@ -55,6 +62,9 @@ sold (VISION.md).
     No move to the rail in the last 400 m. A horse ridden by a player runs as its rider rides it (`horses.md`).
   - An AI lane is kept 1.3 m inside the track's edge so the horse clears the rails (found by the `race` client scene, where horses in
     the outside and inside stalls ran into the rails). An AI-run horse that gains less than a metre in 5 s is out.
+  - **Lanes:** the distance is measured along the centre line, and there is no stagger at the start, so a lane on the infield side is a
+    shorter run. On a small oval it shows: 402 m on the game test's 145 m lap is about 401 m run in the outermost lane and 378 m in the
+    innermost, which comes in about 6% under the speed model's time (worked out from `TrackShape` and `Gallop`, 2026-12-17). Not changed.
   - Distance counts from where each horse is as the gate opens, so a rider who sets off in the countdown gains no ground (there is no
     false-start rule).
   - A horse off the track for 2 s is out. A race ends when every horse has finished or is out, or after the distance at 4 m/s.
@@ -64,5 +74,6 @@ sold (VISION.md).
 - **Stud book:** a page a horse (up to 64): its herd ID and name, breed and stage, colour, MSTN, age, SPEED and STAMINA, fitness, races,
   wins and best times; its sire and dam, each with their own sire and dam when the book has a page for them (grandparents from the
   book's own records *(proposed)*). Crafted from a book and quill and leather.
-- **Tests:** unit `TrackShapeTest`; game tests track_forms, race_two_horses (a C/C Quarter Horse beats a T/T Arabian over 402 m, each
-  within 5% of the speed model's time), race_ridden_run_timed (a ridden horse carried at 15 m/s is timed at 26.8 s), stud_book_pedigree.
+- **Tests:** unit `TrackShapeTest`, `GateStallsTest`; game tests track_forms, race_full_gate (four horses in four stalls, each a little off its
+  middle: each keeps its own stall and all four finish), race_two_horses (a C/C Quarter Horse beats a T/T Arabian over 402 m from
+  the two outer stalls, each within 5% of the speed model's time), race_ridden_run_timed (a ridden horse carried at 15 m/s is timed at 26.8 s), stud_book_pedigree.

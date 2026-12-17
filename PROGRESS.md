@@ -461,10 +461,16 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
   record is still read from `Health`. Game test: `health_key_keeps_hit_points` (hit points and the record survive; a 0.3.0-format save
   keeps its record).
 
+- **Race gate, young at home, health leftovers (2026-12-17, branch `backlog-wave1`):** the approved backlog's first wave.
+  - **Race gate:** `husbandry/racing/GateStalls` matches each horse to its nearest free stall (stalls stay one block wide). Before, a horse
+    touching its neighbour's stall could be moved into it or left out: four horses in four stalls gave "3 runners".
+
 ## Known gaps
 - **Animal health:** Marek's sitting pose is not drawn; an orphan's double scours risk is not wired (the young keep no dam link); the
   calf weaning ages (56 and 205 real days) and the footbath's 1 L drag-out are proposed (`docs/questions/animal-health.md` 15-16). A
   footbath placed before 0.2.1 draws empty until its next fill or pass.
+- **Race lanes:** on a 4-wide track a full gate's two outer lanes are 0.2 m from the inner ones, so four horses run overlapping (the
+  stalls are right; the lane rule is unchanged). The inside lanes are also shorter, by up to 6% on a 145 m lap: there is no stagger.
 - **Quest book:** the Field Manual has no page on the quest book (it is Wildcatter's). `farmings:tamed` stays one key for every
   species, given to players within 64 blocks of the post (accepted by Tim 2026-11-19, C14).
 - **Wildcatter fertilizer bags:** a 1 t bag is 100 spreads in the gantry (built 2026-11-14). They still do nothing by hand (Wildcatter

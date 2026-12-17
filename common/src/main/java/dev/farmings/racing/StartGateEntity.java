@@ -1,11 +1,14 @@
 package dev.farmings.racing;
 
+import dev.farmings.FarmingsEntities;
 import dev.farmings.entity.HorseEntity;
 import dev.farmings.husbandry.Equine;
+import dev.farmings.husbandry.racing.GateStalls;
 import dev.farmings.husbandry.racing.TrackShape;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -241,27 +244,21 @@ public class StartGateEntity extends BlockEntity {
 			return "Start gate: " + problem;
 		}
 		entrants.clear();
-		Set<UUID> seen = new HashSet<>();
-		for (BlockPos stall : stalls) {
-			AABB box = new AABB(stall.getX(), stall.getY() + 1, stall.getZ(), stall.getX() + 1, stall.getY() + 3, stall.getZ() + 1);
-			for (HorseEntity h : level.getEntitiesOfClass(HorseEntity.class, box, h -> !h.isWild() && h.ageRealDays() >= Equine.RIDING_AGE_DAYS)) {
-				if (!seen.add(h.getUUID())) {
-					continue;
+		List<HorseEntity> horses = horsesAtStalls(level);
+		List<double[]> middles = stalls.stream().map(b -> new double[] {b.getX() + 0.5, b.getZ() + 0.5}).toList();
+		List<double[]> at = horses.stream().map(h -> new double[] {h.getX(), h.getZ()}).toList();
+		int[] stallOf = GateStalls.match(middles, at, FarmingsEntities.HORSE.getWidth() / 2);
+		int leftOut = 0;
+		for (int s = 0; s < stalls.size(); s++) {
+			for (int i = 0; i < horses.size(); i++) {
+				if (stallOf[i] == s) {
+					enter(horses.get(i), stalls.get(s));
 				}
-				double cx = stall.getX() + 0.5;
-				double cz = stall.getZ() + 0.5;
-				boolean ai = !h.isVehicle();
-				double half = Math.max(0, stalls.size() / 2.0 - LANE_MARGIN);
-				Entrant e = new Entrant(h.getUUID(), ai, shape.project(cx, cz), Math.max(-half, Math.min(half, shape.offset(cx, cz))));
-				e.name = h.raceName();
-				if (ai) {
-					h.holdForRace();
-					h.snapTo(cx, stall.getY() + 1, cz, yaw(e.s, e.offset, cx, cz), 0);
-					h.setYHeadRot(h.getYRot());
-					h.setYBodyRot(h.getYRot());
-				}
-				entrants.add(e);
-				break;
+			}
+		}
+		for (int i = 0; i < horses.size(); i++) {
+			if (stallOf[i] < 0 && GateStalls.linedUp(middles, at.get(i))) {
+				leftOut++;
 			}
 		}
 		if (entrants.isEmpty()) {
@@ -271,8 +268,36 @@ public class StartGateEntity extends BlockEntity {
 		state = State.COUNTDOWN;
 		goTick = level.getGameTime() + COUNTDOWN_TICKS;
 		setChanged();
-		return String.format(Locale.ROOT, "Start gate: %d runner%s over %,d m (%s). Gate opens in 3 s.", entrants.size(), entrants.size() == 1 ? "" : "s",
-				raceMetres, laps(raceMetres));
+		String full = leftOut == 0 ? "" : String.format(Locale.ROOT, " %d horse%s left out: the gate has %d stalls.", leftOut, leftOut == 1 ? "" : "s", stalls.size());
+		return String.format(Locale.ROOT, "Start gate: %d runner%s over %,d m (%s).%s Gate opens in 3 s.", entrants.size(), entrants.size() == 1 ? "" : "s",
+				raceMetres, laps(raceMetres), full);
+	}
+
+	/** The horses fit to race that touch a stall, each once. */
+	private List<HorseEntity> horsesAtStalls(ServerLevel level) {
+		Set<HorseEntity> out = new LinkedHashSet<>();
+		for (BlockPos stall : stalls) {
+			AABB box = new AABB(stall.getX(), stall.getY() + 1, stall.getZ(), stall.getX() + 1, stall.getY() + 3, stall.getZ() + 1);
+			out.addAll(level.getEntitiesOfClass(HorseEntity.class, box, h -> !h.isWild() && h.ageRealDays() >= Equine.RIDING_AGE_DAYS));
+		}
+		return List.copyOf(out);
+	}
+
+	/** Enters a horse from its stall: one with no rider is put in the middle of it and held there for its jockey. */
+	private void enter(HorseEntity h, BlockPos stall) {
+		double cx = stall.getX() + 0.5;
+		double cz = stall.getZ() + 0.5;
+		boolean ai = !h.isVehicle();
+		double half = Math.max(0, stalls.size() / 2.0 - LANE_MARGIN);
+		Entrant e = new Entrant(h.getUUID(), ai, shape.project(cx, cz), Math.max(-half, Math.min(half, shape.offset(cx, cz))));
+		e.name = h.raceName();
+		if (ai) {
+			h.holdForRace();
+			h.snapTo(cx, stall.getY() + 1, cz, yaw(e.s, e.offset, cx, cz), 0);
+			h.setYHeadRot(h.getYRot());
+			h.setYBodyRot(h.getYRot());
+		}
+		entrants.add(e);
 	}
 
 	/** Facing along the lane from (x, z). */

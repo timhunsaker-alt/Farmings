@@ -423,7 +423,8 @@ final class HorseGameTests {
 
 	/**
 	 * Two AI-run horses over 402 m: the C/C Quarter Horse beats the T/T Arabian; each time is within 5% of what the speed model gives for
-	 * the distance; records and the win are kept.
+	 * the distance; records and the win are kept. They start in the two outer stalls: the lanes on the infield side are shorter on the
+	 * bends than the centre line the distance is measured on, by up to 6% on this 145 m oval (race-track.md, "Lanes").
 	 */
 	static void raceTwoHorses(GameTestHelper helper) {
 		BlockPos g = buildTrack(helper, true);
@@ -431,11 +432,13 @@ final class HorseGameTests {
 		var gate = gate(helper, g);
 		gate.refresh(level);
 		HorseEntity qh = inStall(helper, gate, 0, HorseBreed.QUARTER_HORSE, 81L, 2);
-		HorseEntity ara = inStall(helper, gate, 2, HorseBreed.ARABIAN, 82L, 0);
+		HorseEntity ara = inStall(helper, gate, 1, HorseBreed.ARABIAN, 82L, 0);
 		double expectQh = qh.runner().time(402);
 		double expectAra = ara.runner().time(402);
 		String said = gate.start(level);
 		helper.assertTrue(said.contains("2 runners"), Component.literal(said));
+		helper.assertTrue(qh.blockPosition().getX() == gate.stalls().get(0).getX() && ara.blockPosition().getX() == gate.stalls().get(1).getX(),
+				Component.literal("each keeps its own stall, are at " + qh.blockPosition() + " and " + ara.blockPosition()));
 		helper.succeedWhen(() -> {
 			helper.assertTrue(gate.state() == dev.farmings.racing.StartGateEntity.State.IDLE && !gate.lastResult().isEmpty(), Component.literal("racing"));
 			helper.assertTrue(gate.lastResult().get(1).startsWith("1. " + qh.raceName()), Component.literal(String.join(" | ", gate.lastResult())));
@@ -445,6 +448,40 @@ final class HorseGameTests {
 					Component.literal(String.format("times %.2f vs %.2f s, %.2f vs %.2f s", tq, expectQh, ta, expectAra)));
 			helper.assertTrue(qh.wins() == 1 && qh.races() == 1 && ara.wins() == 0 && ara.races() == 1, Component.literal("records"));
 			helper.assertTrue(qh.isNoAi() && ara.isNoAi(), Component.literal("the jockeys hand back the horses as they were (no AI in this test)"));
+		});
+	}
+
+	/**
+	 * A full gate: four horses in the four stalls, each standing up to 0.3 off its stall's middle, spawned out of order. A horse is 1.4 wide
+	 * and a stall is one block, so each touches its neighbours' stalls too. All four are entered, each in the stall it stands in, and all
+	 * four run the distance.
+	 */
+	static void raceFullGate(GameTestHelper helper) {
+		BlockPos g = buildTrack(helper, true);
+		ServerLevel level = helper.getLevel();
+		var gate = gate(helper, g);
+		gate.refresh(level);
+		helper.assertTrue(gate.stalls().size() == 4, Component.literal("four stalls, got " + gate.stalls().size()));
+		double[] off = {0.2, -0.3, 0.3, -0.1};
+		HorseEntity[] horses = new HorseEntity[4];
+		for (int i : new int[] {2, 0, 3, 1}) {
+			horses[i] = inStall(helper, gate, i, HorseBreed.QUARTER_HORSE, 85L + i, 2);
+			horses[i].setPos(horses[i].getX() + off[i], horses[i].getY(), horses[i].getZ());
+		}
+		String said = gate.start(level);
+		helper.assertTrue(said.contains("4 runners"), Component.literal(said));
+		for (int i = 0; i < 4; i++) {
+			BlockPos stall = gate.stalls().get(i);
+			helper.assertTrue(horses[i].blockPosition().getX() == stall.getX() && horses[i].blockPosition().getZ() == stall.getZ(),
+					Component.literal("horse " + i + " keeps its own stall " + stall + ", is at " + horses[i].blockPosition()));
+		}
+		helper.succeedWhen(() -> {
+			helper.assertTrue(gate.state() == dev.farmings.racing.StartGateEntity.State.IDLE && !gate.lastResult().isEmpty(), Component.literal("racing"));
+			helper.assertTrue(gate.lastResult().size() == 5 && gate.lastResult().stream().noneMatch(l -> l.contains("did not finish")),
+					Component.literal(String.join(" | ", gate.lastResult())));
+			for (HorseEntity h : horses) {
+				helper.assertTrue(h.races() == 1 && h.bestTicks(402) > 0, Component.literal(h.raceName() + " has its race recorded"));
+			}
 		});
 	}
 

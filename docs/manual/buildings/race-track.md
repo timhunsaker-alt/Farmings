@@ -34,7 +34,7 @@ key F farmings:finish_post
 
 ## Racing
 - **Sneak-use** the gate to set the distance: **402** m, **1,207** m, **1,609** m (a mile), **2,012** m or **2,414** m.
-- Ride a horse into a stall, or lead a tame one in: an AI jockey rides it.
+- Ride a horse into a stall, or lead a tame one in: an AI jockey rides it. Each horse takes the free stall nearest to it, one horse a stall.
 - **Use** the gate: a three-second count, then it opens. Races run counter-clockwise.
 - Each horse is timed to **0.05** s when it has covered the distance, wherever that falls on the loop.
 - A horse off the track for **2** s is out.
