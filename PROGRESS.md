@@ -488,8 +488,9 @@ Phases 0-6 are done (docs/ROADMAP.md); the steps below are the history. Requires
 ## Known gaps
 - **Animal health:** the calf weaning ages (56 and 205 real days) and the footbath's 1 L drag-out are proposed
   (`docs/questions/animal-health.md` 15-16), and so are the orphan rule's 64 blocks and its leaving out young with no dam on record.
-- **Race lanes:** on a 4-wide track a full gate's two outer lanes are 0.2 m from the inner ones, so four horses run overlapping (the
-  stalls are right; the lane rule is unchanged). The inside lanes are also shorter, by up to 6% on a 145 m lap: there is no stagger.
+- **Race lanes:** on a 4-wide track with a full gate, the two outer lanes are only 0.34 m apart and the two inner ones 0.06 m (worked out
+  on the 145 m test oval), so four horses run overlapping (the stalls are right; the lane rule is unchanged). The inside lanes are also
+  shorter, by up to 6% on a 145 m lap: there is no stagger.
 - **Quest book:** the Field Manual has no page on the quest book (it is Wildcatter's). `farmings:tamed` stays one key for every
   species, given to players within 64 blocks of the post (accepted by Tim 2026-11-19, C14).
 - **Wildcatter fertilizer bags:** a 1 t bag is 100 spreads in the gantry (built 2026-11-14). They still do nothing by hand (Wildcatter

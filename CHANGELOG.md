@@ -14,7 +14,8 @@ Requires Wildcatter 0.11.1.
 - **Young without their mother** keep to a place of their own: a lamb or kid to a pen of its own kind, a foal to a stall if one is free, and
   a piglet to the crate or pen it had.
 - **Marek's disease shows:** a chicken with it sits with one leg stretched forward and the other back, and gets up only to walk.
-- **Orphans need care:** a calf, lamb or kid under 30 real days old whose mother has died or been taken away gets scours twice as often.
+- **Orphans need care:** a calf, lamb or kid under 30 real days old whose mother has died or is more than 64 blocks
+  away gets scours twice as often.
 - **Fixed: old footbaths looked empty.** A footbath placed before 0.2.1 now shows its real water level as soon as you load the world.
 
 ## v0.3.2 (2026-12-17): the Field Manual's arrow keys
