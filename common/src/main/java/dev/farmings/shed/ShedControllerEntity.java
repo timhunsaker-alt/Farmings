@@ -301,7 +301,7 @@ public class ShedControllerEntity extends BlockEntity implements net.minecraft.w
 
 	/**
 	 * Gives every member a home cell: a lambing (kidding) pen for a dam about to give birth or just after, else a pen cell in a run of its
-	 * own species; young go with their dams.
+	 * own species; young go with their dams, and orphans to a run of their own species.
 	 */
 	private void homes(List<SmallRuminant> members) {
 		List<BlockPos> pen = new ArrayList<>();
@@ -359,12 +359,39 @@ public class ShedControllerEntity extends BlockEntity implements net.minecraft.w
 			}
 			i++;
 		}
+		List<SmallRuminant> orphans = new ArrayList<>();
 		for (SmallRuminant young : members) {
-			if (young.young()) {
-				SmallRuminant dam = dams.get(young.damId());
-				young.assignShed(worldPosition, dam != null && dam.home() != null ? dam.home() : pen.get(0));
+			if (!young.young()) {
+				continue;
+			}
+			SmallRuminant dam = dams.get(young.damId());
+			if (dam != null) {
+				young.assignShed(worldPosition, dam.home());
+				continue;
+			}
+			orphans.add(young);
+			Integer r = runOf.get(young.home());
+			if (r != null) {
+				claim.putIfAbsent(r, young.species());     // a run with no grown animals is its own while it lives there
 			}
 		}
+		for (SmallRuminant orphan : orphans) {
+			if (claim.get(runOf.get(orphan.home())) != orphan.species()) {
+				orphan.assignShed(worldPosition, nearestOwnCell(orphan, pen, runOf, claim));
+			}
+		}
+	}
+
+	/** The pen cell nearest this animal in a run its species holds; null if there is none, so it is never sent among the other species. */
+	private static @Nullable BlockPos nearestOwnCell(SmallRuminant s, List<BlockPos> pen, Map<BlockPos, Integer> runOf, Map<Integer, Species> claim) {
+		BlockPos at = s.animal().blockPosition();
+		BlockPos best = null;
+		for (BlockPos c : pen) {
+			if (claim.get(runOf.get(c)) == s.species() && (best == null || c.distSqr(at) < best.distSqr(at))) {
+				best = c;
+			}
+		}
+		return best;
 	}
 
 	/** Out by day: each sheep goes to a pasture spot and picks another every 30 seconds; home at dusk or in rain. */

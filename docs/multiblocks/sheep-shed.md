@@ -50,6 +50,10 @@ she lambs in the pen.
   - Ewes in lambing pens and lambs younger than 14 real days stay in.
 - **Indoors** every animal keeps to its pen cell, lambs and kids to their dam's, so a newborn stays in the lambing pen with her. Until
   2026-12-17 the young had the home but strolled off from it. Game tests lambs_stay_home, kids_stay_home.
+  - **Without its dam** (she died, is in the sick pen, or is not in this shed) a lamb or kid keeps to the pens of its own species, by the
+    "one species per pen" rule below *(proposed)*: it keeps its pen cell while no other species holds that pen run, else it takes the
+    nearest pen cell in a run of its own species, else it has no home and waits loose, as a grown animal with no pen does. The young of a
+    dam that has no home wait with her. Game test orphan_kid_in_mixed_shed_stays_home.
 - **At dusk, in rain, or when the pasture is lost:** the flock comes home to its pen cells.
 
 ## Feeding and water

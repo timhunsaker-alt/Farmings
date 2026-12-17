@@ -465,14 +465,15 @@ Phases 0-6 are done (docs/ROADMAP.md); the steps below are the history. Requires
   - **Race gate:** `husbandry/racing/GateStalls` matches each horse to its nearest free stall (stalls stay one block wide). Before, a horse
     touching its neighbour's stall could be moved into it or left out: four horses in four stalls gave "3 runners".
   - **The young stay by their dams:** piglets, lambs, kids and foals had their dam's crate, pen or stall as home but never walked to it
-    (`Placement.goal` skipped the young). They now follow the grown animals' rule. Calves are unchanged.
+    (`Placement.goal` skipped the young). They now follow the grown animals' rule. Calves are unchanged. A lamb or kid with no dam in the
+    shed keeps to a pen run of its own species (`ShedControllerEntity.homes`); it used to be given the shed's first pen cell, whoever's it was.
   - **Orphans:** a calf, lamb or kid whose dam is gone has double the scours risk (`Health.orphan`, `Risk.ORPHAN_FACTOR`).
   - **Marek's sitting pose** is drawn (`FowlModel.sitMareks`, sign `HealthSigns.MAREKS`).
   - **Old footbaths** (placed before 0.2.1) draw their real level as soon as they load.
   - **Docs:** stale status lines and settled DECISION marks corrected in the specs, the roadmap and this file.
-  - Unit tests `GateStallsTest` and `HealthModelTest.orphansHaveDoubleTheScoursRisk`. Game tests: 7 new (`race_full_gate`,
-    `piglets_stay_home`, `lambs_stay_home`, `kids_stay_home`, `foal_stays_home`, `orphan_doubles_scours`,
-    `footbath_old_save_shows_level`), `signs_synced_for_drawing` covers Marek's. Client scene `FARMINGS_ONLY=smallfixes` (or `marek`,
+  - Unit tests `GateStallsTest` and `HealthModelTest.orphansHaveDoubleTheScoursRisk`. Game tests: 8 new (`race_full_gate`,
+    `piglets_stay_home`, `lambs_stay_home`, `kids_stay_home`, `orphan_kid_in_mixed_shed_stays_home`, `foal_stays_home`,
+    `orphan_doubles_scours`, `footbath_old_save_shows_level`), `signs_synced_for_drawing` covers Marek's. Client scene `FARMINGS_ONLY=smallfixes` (or `marek`,
     `younghome`, `racegate`), filmed.
 
 ## Known gaps

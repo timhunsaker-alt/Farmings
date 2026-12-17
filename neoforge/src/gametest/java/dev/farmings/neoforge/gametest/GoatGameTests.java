@@ -272,6 +272,75 @@ final class GoatGameTests {
 		});
 	}
 
+	/**
+	 * In a shed shared by sheep and goats, kids with no dam keep to the goats' pen: twins whose dam is gone, and a kid with no dam on record.
+	 * The shed's first pen cells are the sheep's (a second pen run west of the controller, x -1 to 0); the goats have the run at x 2-4. The
+	 * kids are put down among the sheep and walk back. With the last grown goat gone they keep their cells; once sheep hold that run too, they
+	 * have no home.
+	 */
+	static void orphanKidInMixedShedStaysHome(GameTestHelper helper) {
+		BlockPos c = SheepGameTests.buildShed(helper);
+		for (int x = -1; x <= 0; x++) {
+			for (int z = 1; z <= 3; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), dev.farmings.shed.ShedBlocks.SHEEP_PEN);
+			}
+		}
+		ServerLevel level = helper.getLevel();
+		var shed = SheepGameTests.shed(helper, c);
+		SheepGameTests.fill(helper);
+		shed.forceDayForTest(false);
+		shed.refresh(level);
+		BlockPos sheepCell = helper.absolutePos(new BlockPos(-1, 1, 3));
+		BlockPos doeCell = helper.absolutePos(new BlockPos(3, 1, 2));
+		SheepEntity ewe = SheepGameTests.adult(helper, SheepBreed.SUFFOLK, Sex.FEMALE, 81L, new BlockPos(-1, 1, 3));
+		ewe.assignShed(c, sheepCell);
+		GoatEntity doe = adult(helper, GoatBreed.SAANEN, Sex.FEMALE, 82L, new BlockPos(3, 1, 2));
+		GoatEntity buck = adult(helper, GoatBreed.BOER, Sex.MALE, 83L, new BlockPos(4, 1, 3));
+		horned(doe);
+		horned(buck);
+		doe.assignShed(c, doeCell);
+		buck.assignShed(c, helper.absolutePos(new BlockPos(4, 1, 3)));
+		doe.setDayOfYearForTest(273);
+		doe.settle(level);
+		doe.startHeatForDisplay();
+		doe.settle(level);
+		helper.assertTrue(doe.pregnant(), Component.literal("the buck serves her: " + doe.readout()));
+		doe.forceKidsForTest(2);
+		doe.makeDueNow();
+		doe.settle(level);
+		List<GoatEntity> kids = new java.util.ArrayList<>(around(helper, GoatEntity.class).stream().filter(g -> g.stage() == GoatStage.KID).toList());
+		helper.assertTrue(kids.size() == 2 && kids.stream().allMatch(k -> doe.herdId().equals(k.damId())), Component.literal("twins with their dam on record"));
+		doe.discard();
+		GoatEntity bought = goat(helper, GoatBreed.NUBIAN, Sex.FEMALE, 84L, 20, new BlockPos(0, 1, 1));
+		bought.assignShed(c, null);
+		kids.add(bought);
+		for (int i = 0; i < kids.size(); i++) {
+			BlockPos among = helper.absolutePos(new BlockPos(0, 1, 1 + i));
+			kids.get(i).snapTo(among.getX() + 0.5, among.getY() + 0.2, among.getZ() + 0.5, 0, 0);
+		}
+		java.util.function.Supplier<String> homes = () -> kids.stream().map(k -> k.home() + " (" + (k.home() == null ? null : shed.runSpecies(level, k.home())) + "), at " + k.blockPosition()).toList()
+				+ "; scene at " + helper.absolutePos(BlockPos.ZERO) + "; " + shed.readout();
+		helper.runAfterDelay(45, () -> {
+			helper.assertTrue(shed.runSpecies(level, sheepCell) == Species.SHEEP && shed.runSpecies(level, doeCell) == Species.GOAT, Component.literal("one run of sheep, one of goats"));
+			helper.assertTrue(kids.stream().allMatch(k -> k.home() != null && shed.runSpecies(level, k.home()) == Species.GOAT),
+					Component.literal("kids with no dam are homed in the goats' pen: " + homes.get()));
+			List<BlockPos> cells = kids.stream().map(GoatEntity::home).toList();
+			TamingGameTests.waitFor(helper, 0, 400, () -> kids.stream().allMatch(k -> FarmingsGameTests.fromHome(k, k.home()) <= 1.5),
+					() -> "they should walk out of the sheep's pen to the goats': " + homes.get(), () -> {
+				buck.discard();
+				helper.runAfterDelay(45, () -> {
+					helper.assertTrue(kids.stream().map(GoatEntity::home).toList().equals(cells), Component.literal("alone in the pen they keep their cells " + cells + ": " + homes.get()));
+					SheepEntity second = SheepGameTests.adult(helper, SheepBreed.SUFFOLK, Sex.FEMALE, 85L, new BlockPos(4, 1, 3));
+					second.assignShed(c, helper.absolutePos(new BlockPos(4, 1, 3)));
+					helper.runAfterDelay(45, () -> {
+						helper.assertTrue(kids.stream().allMatch(k -> k.home() == null), Component.literal("with sheep in both pens they have no home: " + homes.get()));
+						helper.succeed();
+					});
+				});
+			});
+		});
+	}
+
 	/** On pasture a goat beside leaves browses half its feed from them, so it grazes fewer grass blocks than a goat in the open. */
 	static void goatBrowsesBesideLeaves(GameTestHelper helper) {
 		BlockPos c = SheepGameTests.buildShed(helper);
