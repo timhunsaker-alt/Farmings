@@ -17,6 +17,8 @@ public final class Risk {
 	/** Neonatal scours in the young of a dam vaccinated in the 6 weeks before birth: halved (docs/animal-health.md, "Neonatal scours"; proposed). */
 	public static final double DAM_VACCINE_FACTOR = 0.5;
 	public static final double DAM_VACCINE_DAYS = 42;
+	/** Neonatal scours in a calf, lamb or kid whose dam is gone, so it gets no more of her milk: double (the same section; proposed). */
+	public static final double ORPHAN_FACTOR = 2.0;
 	/** A fresh cow (under 30 days in milk) has twice the mastitis risk (proposed). */
 	public static final double FRESH_DAYS = 30;
 	public static final double FRESH_FACTOR = 2.0;
@@ -56,37 +58,41 @@ public final class Risk {
 
 	/** What one animal's situation is this second: the inputs to the model, read off the entity. */
 	public record Inputs(int healthScore, int hardiness, double dirt, double fed, double rationScore, boolean cold, double ageDays,
-			boolean inMilk, double daysInMilk, boolean wet, boolean pastureInfective, boolean grainJump, int wildFowlNear, boolean outbreakNear) {
+			boolean inMilk, double daysInMilk, boolean wet, boolean pastureInfective, boolean grainJump, int wildFowlNear, boolean outbreakNear, boolean orphan) {
 		public static Inputs typical(double ageDays) {
-			return new Inputs(50, 50, 0, 1, -1, false, ageDays, false, 0, false, false, false, 0, false);
+			return new Inputs(50, 50, 0, 1, -1, false, ageDays, false, 0, false, false, false, 0, false, false);
 		}
 
 		public Inputs withDirt(double d) {
-			return new Inputs(healthScore, hardiness, d, fed, rationScore, cold, ageDays, inMilk, daysInMilk, wet, pastureInfective, grainJump, wildFowlNear, outbreakNear);
+			return new Inputs(healthScore, hardiness, d, fed, rationScore, cold, ageDays, inMilk, daysInMilk, wet, pastureInfective, grainJump, wildFowlNear, outbreakNear, orphan);
 		}
 
 		public Inputs withMilk(double dim) {
-			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, cold, ageDays, true, dim, wet, pastureInfective, grainJump, wildFowlNear, outbreakNear);
+			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, cold, ageDays, true, dim, wet, pastureInfective, grainJump, wildFowlNear, outbreakNear, orphan);
 		}
 
 		public Inputs withHealth(int score) {
-			return new Inputs(score, hardiness, dirt, fed, rationScore, cold, ageDays, inMilk, daysInMilk, wet, pastureInfective, grainJump, wildFowlNear, outbreakNear);
+			return new Inputs(score, hardiness, dirt, fed, rationScore, cold, ageDays, inMilk, daysInMilk, wet, pastureInfective, grainJump, wildFowlNear, outbreakNear, orphan);
 		}
 
 		public Inputs withWet(boolean w, boolean infective) {
-			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, cold, ageDays, inMilk, daysInMilk, w, infective, grainJump, wildFowlNear, outbreakNear);
+			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, cold, ageDays, inMilk, daysInMilk, w, infective, grainJump, wildFowlNear, outbreakNear, orphan);
 		}
 
 		public Inputs withGrainJump(boolean j) {
-			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, cold, ageDays, inMilk, daysInMilk, wet, pastureInfective, j, wildFowlNear, outbreakNear);
+			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, cold, ageDays, inMilk, daysInMilk, wet, pastureInfective, j, wildFowlNear, outbreakNear, orphan);
 		}
 
 		public Inputs withCold(boolean c) {
-			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, c, ageDays, inMilk, daysInMilk, wet, pastureInfective, grainJump, wildFowlNear, outbreakNear);
+			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, c, ageDays, inMilk, daysInMilk, wet, pastureInfective, grainJump, wildFowlNear, outbreakNear, orphan);
 		}
 
 		public Inputs withWildFowl(int n, boolean outbreak) {
-			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, cold, ageDays, inMilk, daysInMilk, wet, pastureInfective, grainJump, n, outbreak);
+			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, cold, ageDays, inMilk, daysInMilk, wet, pastureInfective, grainJump, n, outbreak, orphan);
+		}
+
+		public Inputs withOrphan(boolean o) {
+			return new Inputs(healthScore, hardiness, dirt, fed, rationScore, cold, ageDays, inMilk, daysInMilk, wet, pastureInfective, grainJump, wildFowlNear, outbreakNear, o);
 		}
 	}
 }

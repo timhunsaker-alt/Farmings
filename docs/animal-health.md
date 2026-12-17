@@ -116,6 +116,10 @@ the parlor, the hatchery, the corral). Nine are endemic; three are notifiable (o
   (CDT for ewes and does, the respiratory and scours vaccine for cows) in the 6 weeks before birth *(proposed)*.
 - **Colostrum:** calves that fail passive transfer "had a 40.3% chance of becoming ill" (NAHMS data quoted by a breeding company,
   **TO VERIFY**). Calves in Farmings suckle their dam, so colostrum is assumed; an orphan (dam gone) has double the risk *(proposed)*.
+  - **Orphan** (built 2026-12-17): a calf, lamb or kid under 30 real days old with a dam on record, and no living animal with her herd ID
+    within 64 blocks of it (the reach a housing looks for its members, `HOUSING_REACH`) *(proposed)*. One with no dam on record (tamed from
+    the wild, or spawned) is not counted *(proposed)*. It is judged once the young animal has been loaded 5 s, so a dam in a chunk that
+    loads later isn't missed.
 - **Treatment:** oral electrolytes, no withdrawal. Untreated it lasts 7 real days and costs growth; treated, 3 *(proposed)*.
 
 ### 4. Foot rot
@@ -221,6 +225,7 @@ the parlor, the hatchery, the corral). Nine are endemic; three are notifiable (o
 | Underfed or underwatered (fed share under 0.8) | x1.5 *(proposed)* | the feed and water rules |
 | Ration score under 0.5 | x1.25 *(proposed)* | feed mill rations |
 | Cold (piglets, chicks, the existing cold rule) | x2 for scours and coccidiosis | heat lamps, brooders |
+| Orphan (calf, lamb, kid whose dam is gone) | x2 for scours *(proposed)* | the dam's herd ID, kept from birth |
 | Vaccinated, in date | x(1 - efficacy) for that disease | the vaccines below |
 | Teat dipped this milking | x0.3 for mastitis | the parlor |
 | Footbath in the last 14 real days | x0.3 for foot rot *(proposed)* | the footbath |
@@ -458,7 +463,8 @@ withdrawal, vaccines, the isolation pen, the footbath, notifiable diseases; each
   have scours and coccidiosis risk x2 (the existing cold rules).
 - **A dam's vaccination** (2026-11-20): a calf, lamb or kid whose dam had her vaccine (the respiratory vaccine for cows, CDT for ewes and
   does) in the **6** weeks (42 real days) before the birth has its scours risk halved; the herd book records "dam vaccinated". Sows: no
-  vaccine in this build gives it (the erysipelas vaccine does not protect piglets from scours). Orphans are not doubled yet.
+  vaccine in this build gives it (the erysipelas vaccine does not protect piglets from scours). **Orphans** have double the risk since 2026-12-17 (game test
+  orphan_doubles_scours, unit `HealthModelTest`).
 - **Weaning** (2026-11-20) opens the 45-day BRD window: Farmings calves do not suckle, so a calf is weaned by age, dairy breeds at **56**
   real days (8 weeks; the common 6-8 weeks, **TO VERIFY**) and beef breeds at **205** (the age beef weaning weights are adjusted to,
   **TO VERIFY**). Lambs, kids and piglets wean too, but BRD is a cattle disease, so their weaning raises nothing.
@@ -466,11 +472,17 @@ withdrawal, vaccines, the isolation pen, the footbath, notifiable diseases; each
   the foot held up at rest, the head nodding up as the lame foot lands); a treated animal wears a **red band round both hind legs** until
   its withdrawals end (dairies band both so it shows from either side); a pig with erysipelas shows **raised red-purple diamond patches**
   on its flanks. Birds show the head low only (no bird drug in this build has a withdrawal). Band and lesion textures come from Ludo
-  swatches (`tools/process_art.py`). Marek's sitting pose is still not drawn.
+  swatches (`tools/process_art.py`).
+- **Marek's sitting pose** (2026-12-17): a chicken with Marek's disease sits with its breast on the ground, one leg stretched forward and the
+  other back; it gets up to walk and sits down again when it stops. Its flag is `HealthSigns.MAREKS` (game test signs_synced_for_drawing, client scene
+  `marek`).
 - **`/farmings rule [name] [true|false]`** (operators) lists and sets the three rules, so a world saved before can turn disease on
   (game test `rule_command_sets_disease`).
 - **The footbath** is also checked in each animal's health step (the block under its feet), because a 3 px bath is thinner than the step
   a block's `stepOn` reads.
+- **The footbath's level** is drawn from its water in eighths. A bath placed before 0.2.1 was saved without a level and drew empty until
+  water or an animal changed it; since 2026-12-17 a bath that draws empty checks its water each tick, so an old one draws its real level
+  as soon as it loads (game test footbath_old_save_shows_level).
 - **The footbath** is a Wildcatter water user (a pump's pipe fills it), as the trough is.
 
 ### Sourcing, 2026-11-19

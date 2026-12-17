@@ -34,6 +34,21 @@ class HealthModelTest {
 	}
 
 	@Test
+	void orphansHaveDoubleTheScoursRisk() {
+		Risk.Inputs in = Risk.Inputs.typical(3);
+		HealthRecord r = new HealthRecord();
+		double nursed = HealthModel.hazard(Disease.SCOURS, r, Species.SHEEP, in, HealthModel.Group.NONE, 0, SC);
+		assertEquals(2 * nursed, HealthModel.hazard(Disease.SCOURS, r, Species.SHEEP, in.withOrphan(true), HealthModel.Group.NONE, 0, SC), 1e-12);
+		// 20% of calves in their first 30 days, 36% of orphans
+		assertEquals(0.20, Risk.chance(nursed, 30), 1e-9);
+		assertEquals(0.36, Risk.chance(2 * nursed, 30), 1e-9);
+		// the risk is the first 30 days' only, and scours' only
+		assertEquals(0, HealthModel.hazard(Disease.SCOURS, r, Species.SHEEP, Risk.Inputs.typical(31).withOrphan(true), HealthModel.Group.NONE, 0, SC));
+		assertEquals(HealthModel.hazard(Disease.BRD, r, Species.CATTLE, in, HealthModel.Group.NONE, 0, SC),
+				HealthModel.hazard(Disease.BRD, r, Species.CATTLE, in.withOrphan(true), HealthModel.Group.NONE, 0, SC));
+	}
+
+	@Test
 	void cmtBands() {
 		assertEquals("N", Scc.cmt(100_000));
 		assertEquals("T", Scc.cmt(250_000));

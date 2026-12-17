@@ -2,6 +2,7 @@ package dev.farmings.client;
 
 import dev.farmings.genetics.PoultryLook;
 import dev.farmings.genetics.Species;
+import dev.farmings.health.HealthSigns;
 import dev.farmings.husbandry.poultry.FowlBreed;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -136,9 +137,32 @@ public class FowlModel extends EntityModel<FowlRenderState> {
 			head.xScale = head.yScale = head.zScale = 1.3F;
 		}
 		// a sick bird stands hunched, head drawn down
-		if (dev.farmings.health.HealthSigns.has(s.healthSigns, dev.farmings.health.HealthSigns.SICK)) {
+		if (HealthSigns.has(s.healthSigns, HealthSigns.SICK)) {
 			head.xRot += 0.35F;
 			head.y += 1.0F;
 		}
+		if (HealthSigns.has(s.healthSigns, HealthSigns.MAREKS) && !s.broody) {
+			sitMareks(s);
+		}
+	}
+
+	/**
+	 * Marek's disease (docs/animal-health.md): the bird sits on its breast with one leg stretched forward and the other back. It gets up to
+	 * walk, so the pose fades out with its stride.
+	 */
+	private void sitMareks(FowlRenderState s) {
+		float sit = 1.0F - Mth.clamp(s.walkAnimationSpeed * 5.0F, 0.0F, 1.0F);
+		float down = 5.0F * sit;     // the length of its legs: the breast on the ground
+		for (ModelPart p : new ModelPart[] {body, head, rightWing, leftWing, tail}) {
+			p.y += down;
+		}
+		rightLeg.xRot = Mth.lerp(sit, rightLeg.xRot, -1.5F);
+		rightLeg.y += 4.5F * sit;
+		rightLeg.z -= 4.5F * sit;     // out past the breast, where it shows
+		rightLeg.yRot = 0.3F * sit;
+		leftLeg.xRot = Mth.lerp(sit, leftLeg.xRot, 1.4F);
+		leftLeg.y += 2.0F * sit;
+		leftLeg.z += 2.0F * sit;
+		leftLeg.yRot = 0.25F * sit;
 	}
 }

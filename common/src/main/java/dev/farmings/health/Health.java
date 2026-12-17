@@ -10,6 +10,7 @@ import dev.farmings.husbandry.health.HealthRecord.Stage;
 import dev.farmings.husbandry.health.Risk;
 import dev.farmings.husbandry.health.Scc;
 import dev.farmings.husbandry.health.Vaccine;
+import java.lang.ref.WeakReference;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -50,7 +51,12 @@ public final class Health {
 	/** A pass through a charged footbath protects 14 real days (MSD: a bath every 14 days in the wet season). */
 	public static final double FOOTBATH_DAYS = 14;
 
+	/** An orphan is judged once it has been loaded 5 s: its dam may be in a chunk that loads after its own. */
+	public static final int ORPHAN_SETTLE_TICKS = 100;
+
 	private static final WeakHashMap<LivingEntity, double[]> FORAGE = new WeakHashMap<>();
+	/** The dam each young animal was last found beside: a herd ID is a hash of the genome, too dear to work out for a whole herd every second. */
+	private static final WeakHashMap<LivingEntity, WeakReference<Animal>> DAMS = new WeakHashMap<>();
 
 	private Health() {
 	}
@@ -147,7 +153,38 @@ public final class Health {
 			}
 		}
 		return new Risk.Inputs(h.healthScore(), h.hardinessScore(), h.dirtShare(), h.fedShare(), h.rationScore(), h.cold(), h.ageRealDays(),
-				h.inMilk(), h.milkDays(), wet, smallRuminant && world.pastureInfective(h.housing(), now), grainJump, wildFowl, outbreak);
+				h.inMilk(), h.milkDays(), wet, smallRuminant && world.pastureInfective(h.housing(), now), grainJump, wildFowl, outbreak, orphan(level, h));
+	}
+
+	/**
+	 * A calf, lamb or kid in its scours weeks whose recorded dam is gone: no living animal with her herd ID within {@link #HOUSING_REACH} of
+	 * it (docs/animal-health.md, "Neonatal scours"). One with no recorded dam (tamed from the wild, or spawned) is not counted.
+	 */
+	public static boolean orphan(ServerLevel level, HealthHost h) {
+		Animal a = h.animal();
+		boolean kind = h.species() == Species.CATTLE || h.species() == Species.SHEEP || h.species() == Species.GOAT;
+		if (!kind || h.ageRealDays() >= HealthModel.SCOURS_AGE_DAYS || h.damId().isEmpty() || a.tickCount < ORPHAN_SETTLE_TICKS) {
+			return false;
+		}
+		AABB reach = a.getBoundingBox().inflate(HOUSING_REACH);
+		WeakReference<Animal> known = DAMS.get(a);
+		Animal dam = known == null ? null : known.get();
+		if (dam != null && dam.isAlive() && dam.level() == level && reach.intersects(dam.getBoundingBox())) {
+			return false;
+		}
+		List<Animal> found = level.getEntitiesOfClass(Animal.class, reach,
+				e -> e.isAlive() && !e.isBaby() && e instanceof HealthHost m && m.species() == h.species() && h.damId().equals(m.herdId()));
+		if (found.isEmpty()) {
+			DAMS.remove(a);
+			return true;
+		}
+		DAMS.put(a, new WeakReference<>(found.get(0)));
+		return false;
+	}
+
+	/** What the model reads off this animal right now. */
+	public static Risk.Inputs inputsForTest(ServerLevel level, HealthHost h) {
+		return inputs(level, h, HealthWorld.get(level), level.getGameTime(), FarmingsRules.model(level.getServer()));
 	}
 
 	/** The share of the animal's group spreading each disease, itself left out. */

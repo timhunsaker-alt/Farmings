@@ -62,6 +62,18 @@
     ],
     [
      {
+      "t": "A chicken "
+     },
+     {
+      "t": "sitting with one leg forward and the other back",
+      "b": true
+     },
+     {
+      "t": ": Marek's disease."
+     }
+    ],
+    [
+     {
       "t": "A "
      },
      {
@@ -212,7 +224,7 @@
    "type": "para",
    "runs": [
     {
-     "t": "Dirty bedding, litter or a full pit raises the risk for every animal housed on it. Cold piglets and chicks get scours and coccidiosis twice as often. Weaning a calf (8 weeks for dairy breeds) opens the shipping-fever window, as taming and moving do."
+     "t": "Dirty bedding, litter or a full pit raises the risk for every animal housed on it. Cold piglets and chicks get scours and coccidiosis twice as often. An orphan calf, lamb or kid, its dam dead or sent away, gets scours twice as often too. Weaning a calf (8 weeks for dairy breeds) opens the shipping-fever window, as taming and moving do."
     }
    ]
   },

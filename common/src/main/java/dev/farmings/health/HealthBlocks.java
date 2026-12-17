@@ -118,6 +118,13 @@ public final class HealthBlocks {
 			return new FootbathEntity(pos, state);
 		}
 
+		/** A bath that draws empty checks itself, so one saved before 0.2.1 (which saved no level) draws full on its first tick. */
+		@Override
+		public <T extends BlockEntity> net.minecraft.world.level.block.entity.@Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state,
+				net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+			return level.isClientSide() || state.getValue(LEVEL) != 0 ? null : createTickerHelper(type, FOOTBATH_ENTITY, (l, p, s, bath) -> bath.showLevel());
+		}
+
 		@Override
 		protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
 			return SHAPE;
@@ -210,6 +217,10 @@ public final class HealthBlocks {
 		/** Saves, and shows the new level on the block (the liquid drops as animals carry it out). */
 		private void changed() {
 			setChanged();
+			showLevel();
+		}
+
+		private void showLevel() {
 			if (level != null && !level.isClientSide()) {
 				int lv = (int) Math.ceil(litres / CAPACITY_L * 8 - 1e-9);
 				BlockState st = getBlockState();

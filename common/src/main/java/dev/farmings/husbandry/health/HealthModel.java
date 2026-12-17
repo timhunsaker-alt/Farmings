@@ -235,7 +235,7 @@ public final class HealthModel {
 				if (in.ageDays() >= SCOURS_AGE_DAYS) {
 					return 0;
 				}
-				base = d.hazard * (in.cold() ? Risk.COLD_FACTOR : 1) * (r.damVaccinated() ? Risk.DAM_VACCINE_FACTOR : 1);
+				base = d.hazard * (in.cold() ? Risk.COLD_FACTOR : 1) * (r.damVaccinated() ? Risk.DAM_VACCINE_FACTOR : 1) * (in.orphan() ? Risk.ORPHAN_FACTOR : 1);
 				dirtBorne = true;
 			}
 			case FOOT_ROT -> {

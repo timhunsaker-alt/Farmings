@@ -19,6 +19,9 @@ public interface HealthHost extends dev.farmings.entity.Wild.Animal {
 
 	String herdId();
 
+	/** Its dam's herd ID, or empty when none is recorded (tamed from the wild, or spawned). */
+	String damId();
+
 	/** The housing it belongs to (barn, shed, coop, pig barn or stable controller), or null. */
 	@Nullable BlockPos housing();
 

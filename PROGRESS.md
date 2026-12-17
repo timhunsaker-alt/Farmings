@@ -466,11 +466,13 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
     touching its neighbour's stall could be moved into it or left out: four horses in four stalls gave "3 runners".
   - **The young stay by their dams:** piglets, lambs, kids and foals had their dam's crate, pen or stall as home but never walked to it
     (`Placement.goal` skipped the young). They now follow the grown animals' rule. Calves are unchanged.
+  - **Orphans:** a calf, lamb or kid whose dam is gone has double the scours risk (`Health.orphan`, `Risk.ORPHAN_FACTOR`).
+  - **Marek's sitting pose** is drawn (`FowlModel.sitMareks`, sign `HealthSigns.MAREKS`).
+  - **Old footbaths** (placed before 0.2.1) draw their real level as soon as they load.
 
 ## Known gaps
-- **Animal health:** Marek's sitting pose is not drawn; an orphan's double scours risk is not wired (the young keep no dam link); the
-  calf weaning ages (56 and 205 real days) and the footbath's 1 L drag-out are proposed (`docs/questions/animal-health.md` 15-16). A
-  footbath placed before 0.2.1 draws empty until its next fill or pass.
+- **Animal health:** the calf weaning ages (56 and 205 real days) and the footbath's 1 L drag-out are proposed
+  (`docs/questions/animal-health.md` 15-16), and so are the orphan rule's 64 blocks and its leaving out young with no dam on record.
 - **Race lanes:** on a 4-wide track a full gate's two outer lanes are 0.2 m from the inner ones, so four horses run overlapping (the
   stalls are right; the lane rule is unchanged). The inside lanes are also shorter, by up to 6% on a 145 m lap: there is no stagger.
 - **Quest book:** the Field Manual has no page on the quest book (it is Wildcatter's). `farmings:tamed` stays one key for every

@@ -10,6 +10,9 @@ Requires Wildcatter 0.11.0.
 - **Fixed: piglets, lambs, kids and foals wandered off.** They now stay by their mother: piglets at the farrowing crate under the heat
   lamp, lambs and kids in the lambing pen, foals at the mare's stall. Lambs and kids still go out to graze from two weeks old, and foals
   go out to the paddock by day.
+- **Marek's disease shows:** a chicken with it sits with one leg stretched forward and the other back, and gets up only to walk.
+- **Orphans need care:** a calf, lamb or kid under 30 real days old whose mother has died or been taken away gets scours twice as often.
+- **Fixed: old footbaths looked empty.** A footbath placed before 0.2.1 now shows its real water level as soon as you load the world.
 
 ## v0.3.1 (2026-12-09): saves and the parlor lane
 

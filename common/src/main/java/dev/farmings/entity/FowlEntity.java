@@ -316,6 +316,11 @@ public class FowlEntity extends Animal implements Wild.Animal, dev.farmings.heal
 		return genome == null ? "" : CattleEntity.herdId(genome);
 	}
 
+	@Override
+	public String damId() {
+		return damId;
+	}
+
 	/** A bird that lays eggs now: an adult hen, tame, not retired, not sitting. */
 	public boolean laying() {
 		return sex == Sex.FEMALE && !wild && !broody && genome != null && health.laying() && LayingCycle.eggsPerDay(species, composition(), ageRealDays(), score(Trait.EGG_PRODUCTION),

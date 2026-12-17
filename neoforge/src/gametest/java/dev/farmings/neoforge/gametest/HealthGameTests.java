@@ -82,8 +82,10 @@ final class HealthGameTests {
 		r.accept("signs_synced_for_drawing", HealthGameTests::signsSynced);
 		r.accept("piglet_cold_and_dirty_pit", HealthGameTests::pigletColdAndDirtyPit);
 		r.accept("dam_vaccine_halves_scours", HealthGameTests::damVaccineHalvesScours);
+		r.accept("orphan_doubles_scours", HealthGameTests::orphanDoublesScours);
 		r.accept("weaning_opens_brd_window", HealthGameTests::weaningOpensBrdWindow);
 		r.accept("footbath_level_drops", HealthGameTests::footbathLevelDrops);
+		r.accept("footbath_old_save_shows_level", HealthGameTests::oldFootbathShowsItsLevel);
 		r.accept("isolation_pen_milestone_while_formed", HealthGameTests::isolationPenMilestoneWhileFormed);
 		r.accept("teat_dip_clicked_into_parlor", HealthGameTests::teatDipClickedIntoParlor);
 	}
@@ -662,6 +664,16 @@ final class HealthGameTests {
 		pig.health().infect(Disease.ERYSIPELAS, Stage.SICK, now, now + 1_000_000);
 		pig.settle(level);
 		helper.assertTrue(dev.farmings.health.HealthSigns.has(pig.syncedSigns(), dev.farmings.health.HealthSigns.DIAMONDS), Component.literal("pig " + pig.syncedSigns()));
+		// Marek's: the sitting pose once the incubation is over, and it stays (chronic)
+		var hen = PoultryGameTests.adult(helper, dev.farmings.husbandry.poultry.FowlBreed.LEGHORN, Sex.FEMALE, 711L, new BlockPos(2, 1, 6));
+		hen.setNoAi(true);
+		hen.health().setLastTick(now - 20);
+		hen.health().infect(Disease.MAREKS, Stage.INCUBATING, now, now + 1_000_000);
+		hen.settle(level);
+		helper.assertTrue(!dev.farmings.health.HealthSigns.has(hen.syncedSigns(), dev.farmings.health.HealthSigns.MAREKS), Component.literal("no sign yet " + hen.syncedSigns()));
+		hen.health().infect(Disease.MAREKS, Stage.CHRONIC, now, now + 1_000_000);
+		hen.settle(level);
+		helper.assertTrue(dev.farmings.health.HealthSigns.has(hen.syncedSigns(), dev.farmings.health.HealthSigns.MAREKS), Component.literal("hen " + hen.syncedSigns()));
 		helper.succeed();
 	}
 
@@ -716,6 +728,54 @@ final class HealthGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A calf and a lamb beside their dams are no orphans; when the dam is gone they are, and their scours risk doubles. A young animal with no
+	 * dam on record (tamed, or spawned) isn't counted as one.
+	 */
+	static void orphanDoublesScours(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		FarmingsGameTests.floor(helper);
+		BlockPos p = helper.absolutePos(new BlockPos(2, 1, 2));
+		CattleEntity cow = FarmingsGameTests.founderAt(level, p, Sex.FEMALE, 721L, 500, 400);
+		CattleEntity bull = FarmingsGameTests.founderAt(level, p, Sex.MALE, 722L, 1500, 800);
+		CattleEntity calf = FarmingsGameTests.calveOnce(level, cow, bull);
+		helper.assertTrue(calf != null && calf.damId().equals(cow.herdId()), Component.literal("a calf with its dam on record"));
+		var ewe = SheepGameTests.adult(helper, dev.farmings.husbandry.SheepBreed.EAST_FRIESIAN, Sex.FEMALE, 723L, new BlockPos(6, 1, 6));
+		var ram = SheepGameTests.adult(helper, dev.farmings.husbandry.SheepBreed.SUFFOLK, Sex.MALE, 724L, new BlockPos(6, 1, 4));
+		ewe.startHeatForDisplay();
+		helper.assertTrue(ewe.conceive(ram.genome(), ram.genes(), level.getGameTime()), Component.literal("she should conceive"));
+		ewe.forceLambsForTest(1);
+		ewe.makeDueNow();
+		ewe.settle(level);
+		var lamb = level.getEntitiesOfClass(dev.farmings.entity.SheepEntity.class, ewe.getBoundingBox().inflate(6), s -> ewe.herdId().equals(s.damId())).get(0);
+		CattleEntity bought = helper.spawn(FarmingsEntities.CATTLE, new BlockPos(4, 1, 6));
+		bought.initFounder(CattleBreed.HOLSTEIN, Sex.FEMALE, 725L, 3, 45, level.getGameTime());
+		for (net.minecraft.world.entity.Mob m : java.util.List.of(calf, ewe, ram, lamb, bought)) {
+			m.setNoAi(true);
+		}
+		helper.runAfterDelay(Health.ORPHAN_SETTLE_TICKS + 10, () -> {
+			java.util.List<dev.farmings.health.HealthHost> young = java.util.List.of(calf, lamb);
+			double[] before = new double[2];
+			for (int i = 0; i < 2; i++) {
+				helper.assertTrue(!Health.inputsForTest(level, young.get(i)).orphan(), Component.literal("its dam is beside it"));
+				before[i] = scoursHazard(level, young.get(i));
+			}
+			cow.discard();
+			ewe.discard();
+			for (int i = 0; i < 2; i++) {
+				helper.assertTrue(Health.inputsForTest(level, young.get(i)).orphan(), Component.literal("its dam is gone"));
+				double after = scoursHazard(level, young.get(i));
+				helper.assertTrue(before[i] > 0 && Math.abs(after / before[i] - Risk.ORPHAN_FACTOR) < 1e-9, Component.literal("scours " + after + " vs " + before[i]));
+			}
+			helper.assertTrue(bought.damId().isEmpty() && !Health.inputsForTest(level, bought).orphan(), Component.literal("no dam on record: not counted"));
+			helper.succeed();
+		});
+	}
+
+	private static double scoursHazard(ServerLevel level, dev.farmings.health.HealthHost h) {
+		return HealthModel.hazard(Disease.SCOURS, h.health(), h.species(), Health.inputsForTest(level, h), HealthModel.Group.NONE, level.getGameTime(), sc());
+	}
+
 	/** A dairy calf passing 8 weeks old is weaned: the BRD stress window opens. */
 	static void weaningOpensBrdWindow(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -756,5 +816,28 @@ final class HealthGameTests {
 		}
 		helper.assertTrue(level.getBlockState(at).getValue(HealthBlocks.FootbathBlock.LEVEL) == 7, Component.literal("level " + level.getBlockState(at)));
 		helper.succeed();
+	}
+
+	/**
+	 * A footbath saved before its level was drawn (0.2.0 saved no {@code level} on the block, so it loads as empty): loaded with 100 L in it,
+	 * it draws full straight away, with no animal through it and no water added.
+	 */
+	static void oldFootbathShowsItsLevel(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		FarmingsGameTests.floor(helper);
+		BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3));
+		CompoundTag tag = new CompoundTag();
+		tag.putString("id", "farmings:footbath");
+		tag.putDouble("litres", 100);
+		tag.putInt("passes", 40);
+		helper.setBlock(new BlockPos(3, 1, 3), HealthBlocks.FOOTBATH);
+		level.setBlockEntity(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(at, level.getBlockState(at), tag, level.registryAccess()));
+		helper.assertTrue(level.getBlockState(at).getValue(HealthBlocks.FootbathBlock.LEVEL) == 0, Component.literal("loaded, it draws empty"));
+		helper.runAfterDelay(3, () -> {
+			var bath = (HealthBlocks.FootbathEntity) level.getBlockEntity(at);
+			helper.assertTrue(bath.litres() == 100 && bath.passes() == 40, Component.literal("its water and charge are kept: " + bath.readout()));
+			helper.assertTrue(level.getBlockState(at).getValue(HealthBlocks.FootbathBlock.LEVEL) == 8, Component.literal("it draws full: " + level.getBlockState(at)));
+			helper.succeed();
+		});
 	}
 }

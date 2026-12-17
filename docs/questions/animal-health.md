@@ -103,7 +103,7 @@ Closing the Known gaps of decision 10 and the risk factors left unwired. Format 
   shows from either side, as many dairies band them.
 - **Alternatives:** one band on one leg (truer to some farms, hidden half the time); painting marks into each coat texture (six texture
   sets to redo).
-- Birds show the head low only; Marek's sitting pose is still not drawn.
+- Birds show the head low only. Marek's sitting pose was drawn later (2026-12-17).
 
 ### 13. Dirt for goats, pigs, horses and birds
 - **Chosen:** the housing's own dirt state as a share: shed and stable bedding (soiled share, 1 when DIRTY), the pig barn's pit (how full,
@@ -114,8 +114,8 @@ Closing the Known gaps of decision 10 and the risk factors left unwired. Format 
 
 ### 14. Dam vaccination window and which vaccine
 - **Chosen:** any dose of the dam's vaccine (respiratory for cows, CDT for ewes and does) in the 42 real days before the birth halves the
-  young's scours risk, as the spec says. Sows have no such vaccine in this build. Orphans are not doubled (the spec's orphan rule needs
-  a dam link the young don't keep).
+  young's scours risk, as the spec says. Sows have no such vaccine in this build. Orphans were not doubled in that build; they
+  are since 2026-12-17 (the young do keep their dam's herd ID).
 - **Alternatives:** require a full, in-date course as well.
 
 ### 15. Weaning ages for calves
