@@ -1696,7 +1696,7 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Pages the manual scene shows, in order. */
-	private static final String[] MANUAL_SCENE_PAGES = {"welcome", "cattle", "barn", "pigs", "pig-barn", "horses", "race-track"};
+	static final String[] MANUAL_SCENE_PAGES = {"welcome", "cattle", "barn", "pigs", "pig-barn", "horses", "race-track"};
 
 	/** An Angus steer and a Wagyu steer killed side by side: their beef, graded steaks and leather on the ground. */
 	private static void beef(ClientGameTestContext context, TestServerContext server, int y) {
@@ -3271,6 +3271,11 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 			if ("manual".equals(only)) {
 				context.waitTicks(100);
 				manual(context, server, y);
+				return;
+			}
+			if ("keys".equals(only)) {
+				context.waitTicks(100);
+				new KeyClientScenes(context).keys();
 				return;
 			}
 			if ("race".equals(only)) {

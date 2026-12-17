@@ -1,5 +1,6 @@
 package dev.farmings.client.manual;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.farmings.client.manual.ManualPages.Block;
 import dev.farmings.client.manual.ManualPages.Chapter;
 import dev.farmings.client.manual.ManualPages.Layer;
@@ -91,6 +92,11 @@ public class ManualScreen extends Screen {
 
 	public int sheetCount() {
 		return sheets.size();
+	}
+
+	/** The sheet of the page being read, from 0, for the client scene. */
+	public int sheet() {
+		return sheet;
 	}
 
 	@Override
@@ -505,11 +511,11 @@ public class ManualScreen extends Screen {
 				onClose();
 				return true;
 			}
-			if (event.key() == 262) {
+			if (event.key() == InputConstants.KEY_RIGHT) {
 				turn(1);
 				return true;
 			}
-			if (event.key() == 263) {
+			if (event.key() == InputConstants.KEY_LEFT) {
 				turn(-1);
 				return true;
 			}
