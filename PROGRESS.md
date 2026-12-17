@@ -469,6 +469,10 @@ Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires
   - **Orphans:** a calf, lamb or kid whose dam is gone has double the scours risk (`Health.orphan`, `Risk.ORPHAN_FACTOR`).
   - **Marek's sitting pose** is drawn (`FowlModel.sitMareks`, sign `HealthSigns.MAREKS`).
   - **Old footbaths** (placed before 0.2.1) draw their real level as soon as they load.
+  - Unit tests `GateStallsTest` and `HealthModelTest.orphansHaveDoubleTheScoursRisk`. Game tests: 7 new (`race_full_gate`,
+    `piglets_stay_home`, `lambs_stay_home`, `kids_stay_home`, `foal_stays_home`, `orphan_doubles_scours`,
+    `footbath_old_save_shows_level`), `signs_synced_for_drawing` covers Marek's. Client scene `FARMINGS_ONLY=smallfixes` (or `marek`,
+    `younghome`, `racegate`), filmed.
 
 ## Known gaps
 - **Animal health:** the calf weaning ages (56 and 205 real days) and the footbath's 1 L drag-out are proposed

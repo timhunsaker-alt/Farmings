@@ -728,7 +728,7 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 		BigParts.grow(level, main, state);
 	}
 
-	private static void actionbar(TestServerContext server, String text) {
+	static void actionbar(TestServerContext server, String text) {
 		server.runCommand("title @p actionbar \"" + text.replace("\"", "'") + "\"");
 	}
 
@@ -2212,7 +2212,7 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 	}
 
 	/** A bird of one breed, grown to {@code age} real days, standing still (docs/animals/poultry.md). */
-	private static dev.farmings.entity.FowlEntity bird(ServerLevel level, dev.farmings.husbandry.poultry.FowlBreed breed, Sex sex, long seed, double age) {
+	static dev.farmings.entity.FowlEntity bird(ServerLevel level, dev.farmings.husbandry.poultry.FowlBreed breed, Sex sex, long seed, double age) {
 		dev.farmings.entity.FowlEntity f = FarmingsEntities.fowl(breed.species).create(level, EntitySpawnReason.COMMAND);
 		f.initFounder(breed, sex, seed, age, level.getGameTime());
 		f.setPos(200.5, 0, 200.5);
@@ -3251,6 +3251,20 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 			if ("health".equals(only)) {
 				context.waitTicks(200);
 				health(context, server, y);
+				return;
+			}
+			if (only != null && java.util.Set.of("marek", "younghome", "racegate", "smallfixes").contains(only)) {
+				context.waitTicks(200);
+				boolean all = "smallfixes".equals(only);
+				if (all || "marek".equals(only)) {
+					SmallFixScenes.marek(context, server, y);
+				}
+				if (all || "younghome".equals(only)) {
+					SmallFixScenes.youngAtHome(context, server, y);
+				}
+				if (all || "racegate".equals(only)) {
+					SmallFixScenes.raceGate(context, server, y);
+				}
 				return;
 			}
 			if ("newbirds".equals(only)) {
