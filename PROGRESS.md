@@ -1,6 +1,6 @@
 # Progress
 
-Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires Wildcatter 0.8.1.
+Phases 0-5 are done (docs/ROADMAP.md); the steps below are the history. Requires Wildcatter 0.11.1.
 
 ## Phase 0
 
