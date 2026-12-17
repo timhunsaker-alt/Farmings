@@ -5,11 +5,14 @@
 Requires Wildcatter 0.11.1.
 
 - **Fixed: the race gate left horses out.** A horse is wider than a stall, so with the stalls side by side a horse could be moved into its
-  neighbour's stall or be left out of the race. Each horse now takes the free stall nearest to it, and every horse you line up runs. If
-  there are more horses than stalls, the gate tells you how many were left out.
-- **Fixed: piglets, lambs, kids and foals wandered off.** They now stay by their mother: piglets at the farrowing crate under the heat
-  lamp, lambs and kids in the lambing pen, foals at the mare's stall. Lambs and kids still go out to graze from two weeks old, and foals
-  go out to the paddock by day. In a shed with both sheep and goats, a lamb or kid without its mother keeps to a pen of its own kind.
+  neighbour's stall or be left out of the race. Each horse now takes the free stall nearest to it, so a horse in every stall means a runner
+  from every stall. If more horses stand in the stalls than there is room for, the gate tells you how many it left out. It does not count a
+  horse that stands just in front of or behind a full row: that one is not in the race.
+- **Fixed: piglets, lambs, kids and foals wandered off.** They now keep to their mother's place indoors: piglets to the farrowing crate under
+  the heat lamp, foals to the mare's stall, and lambs and kids to the lambing pen, then to the pen she moves to two real days after the
+  birth. Until they are two weeks old, lambs and kids stay in the shed while she is out grazing. Foals go out to the paddock by day.
+- **Young without their mother** keep to a place of their own: a lamb or kid to a pen of its own kind, a foal to a stall if one is free, and
+  a piglet to the crate or pen it had.
 - **Marek's disease shows:** a chicken with it sits with one leg stretched forward and the other back, and gets up only to walk.
 - **Orphans need care:** a calf, lamb or kid under 30 real days old whose mother has died or been taken away gets scours twice as often.
 - **Fixed: old footbaths looked empty.** A footbath placed before 0.2.1 now shows its real water level as soon as you load the world.
