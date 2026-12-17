@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## v0.3.2 (2026-12-17): the Field Manual's arrow keys
+
+Requires Wildcatter 0.11.1.
+
+- **Fixed: the left and right arrow keys turn the Field Manual's pages again.** Minecraft 26.3 numbers its keys differently, and the
+  manual still used the old numbers, so the arrows did not turn the page. In the search box they move the cursor, as before.
+- **If you come from Wildcatter 0.10:** its machines now take pipes and cables only at their real ports, so some of your runs may need
+  moving. Wildcatter's changelog says which.
+
+Nothing else in Farmings has changed. Your animals and buildings from 0.3.1 load as they are.
+
 ## v0.3.1 (2026-12-09): saves and the parlor lane
 
 Requires Wildcatter 0.10.2.
