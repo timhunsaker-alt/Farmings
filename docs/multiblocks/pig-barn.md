@@ -24,7 +24,7 @@
 - **Piglets** stay by their dam until weaning: their home is her crate or pen cell, and they keep to it as the grown pigs keep to theirs
   (within a block of it). Until 2026-12-17 they had the home but strolled off through the barn, out from under the lamp.
   - **Without their dam** (she died, is in the sick pen, or is not in this barn) piglets keep the crate or pen cell they had; one that had
-    none gets none and waits loose *(proposed)*. The piglets of a sow that has no place wait with her. A piglet with no home is as warm as
+    none gets none and waits loose *(accepted 2026-12-17)*. The piglets of a sow that has no place wait with her. A piglet with no home is as warm as
     the place it stands in. Game test orphan_piglets_stay_home.
 
 ## The day
