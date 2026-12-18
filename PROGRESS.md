@@ -468,6 +468,13 @@ Phases 0-6 are done (docs/ROADMAP.md); the steps below are the history. Requires
     check does, and it fails against the old numbers.
   - Built against Wildcatter 0.11.1, which both loaders now require. Apart from `ManualScreen` and the version metadata, the jars'
     contents are the same as 0.3.1's.
+  - All 31 Fabric client scenes that are tests ran one by one (2026-12-17). Two had been failing in their own test code since before
+    0.3.1, the same on Wildcatter 0.10.2, 0.11.0 and 0.11.1; fixed in the test code only, which is not in the jars:
+    - `fields` stepped the digester its whole 20-day retention before starting the gas set, so the tank was empty and the mixer had no
+      work. It now feeds 5,000 kg after the step, as the NeoForge `genset_powers_digester_side_cell` does; the mixer runs at 480 V on
+      the set's power.
+    - `poultry` crossed a Coturnix hen with a Bobwhite male, which `docs/animals/poultry.md` forbids, so the egg was infertile. The quail
+      hatchling now comes from her own breed's male; `hatchling()` names the pair if an egg is ever infertile.
 - **Race gate, young at home, health leftovers (2026-12-17, branch `backlog-wave1`):** the approved backlog's first wave.
   - **Race gate:** `husbandry/racing/GateStalls` matches each horse to its nearest free stall (stalls stay one block wide). Before, a horse
     touching its neighbour's stall could be moved into it or left out: four horses in four stalls gave "3 runners".

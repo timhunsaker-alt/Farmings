@@ -2226,6 +2226,9 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 		hen.mate(male);
 		ItemStack egg = hen.makeEgg(level.getGameTime() + t);
 		dev.farmings.entity.FowlEntity c = dev.farmings.entity.FowlEggs.hatch(level, egg, new BlockPos(200, 0, 200), null);
+		if (c == null) {
+			throw new IllegalStateException(hen.breed() + " x " + male.breed() + ": the egg is infertile");
+		}
 		c.setNoAi(true);
 		return c;
 	}
@@ -2438,9 +2441,12 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 					row.add(male);
 					if (firstHen == null) {
 						firstHen = hen;
-					} else if (firstMale == null) {
+					} else if (firstMale == null && dev.farmings.entity.FowlEntity.sameGenus(firstHen, male)) {
 						firstMale = male;
 					}
+				}
+				if (firstMale == null) {
+					firstMale = row.get(1);     // no cross in this species (Coturnix and Bobwhite do not cross, poultry.md): her own breed's male
 				}
 				dev.farmings.entity.FowlEntity young = hatchling(level, firstHen, firstMale, seed++);
 				row.add(young);
@@ -3097,6 +3103,7 @@ public class FarmingsClientGameTest implements FabricClientGameTest {
 			d.forceRunning(true);
 			d.step(20);
 			d.forceRunning(false);     // from here the agitator runs on the gas set's power: a real load on it
+			d.digester().feed(5_000);     // 20 days is the whole retention time, so that batch has left as digestate: fresh manure gives the mixer work (as genset_powers_digester_side_cell)
 			var gasLine = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(dev.wildcatter.Wildcatter.id("gas_line"));
 			for (BlockPos p : new BlockPos[] {new BlockPos(gx + 3, y + 3, gz - 2), new BlockPos(gx + 3, y + 3, gz - 1), new BlockPos(gx + 3, y + 2, gz - 1),
 					new BlockPos(gx + 3, y + 1, gz - 1), new BlockPos(gx + 3, y, gz - 1)}) {
