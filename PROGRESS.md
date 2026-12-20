@@ -491,6 +491,10 @@ Phases 0-6 are done (docs/ROADMAP.md); the steps below are the history. Requires
     `piglets_stay_home`, `orphan_piglets_stay_home`, `lambs_stay_home`, `kids_stay_home`, `orphan_kid_in_mixed_shed_stays_home`,
     `foal_stays_home`, `stable_orphan_foals`, `orphan_doubles_scours`, `footbath_old_save_shows_level`), `signs_synced_for_drawing` covers Marek's. Client scene `FARMINGS_ONLY=smallfixes` (or `marek`,
     `younghome`, `racegate`), filmed.
+  - **Full suites (2026-12-17, on Wildcatter 0.11.1):** NeoForge 304 of 304 at `f3e84ee` (303 of Farmings' own and vanilla's `always_pass`);
+    Fabric client, every test scene one game each, 35 of 35 at `79ea6a1` (which adds only the `fields` and `poultry` test fixes). The four
+    new scenes only film and print, so their screenshots are still to be looked at. Not yet run against Wildcatter's own Wave 1.
+    Merged into main 2026-12-20 (Tim, popup: "Merge all three"), local only.
 
 ## Known gaps
 - **Animal health:** the calf weaning ages (56 and 205 real days) and the footbath's 1 L drag-out are proposed
