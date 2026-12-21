@@ -137,11 +137,13 @@ def known_ids():
             if len(parts) == 3 and parts[0] in ("item", "block") and parts[1] == "farmings":
                 ids.add("farmings:" + parts[2])
     vanilla = None
-    version = ""
-    with open(os.path.join(REPO, "gradle.properties")) as f:
-        for line in f:
-            if line.split("=", 1)[0].strip() == "minecraft_version":
-                version = line.split("=", 1)[1].strip()
+    # the line being built (common's checkManual passes it); by hand, the default line's file (versions/, settings.gradle)
+    version = os.environ.get("FARMINGS_MINECRAFT_VERSION", "")
+    if not version:
+        with open(os.path.join(REPO, "versions", "26.3.properties")) as f:
+            for line in f:
+                if line.split("=", 1)[0].strip() == "minecraft_version":
+                    version = line.split("=", 1)[1].strip()
     jars = glob.glob(os.path.expanduser("~/.gradle/caches/fabric-loom/%s/minecraft-client.jar" % version))
     for jar in jars:
         try:

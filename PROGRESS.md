@@ -496,6 +496,25 @@ Phases 0-6 are done (docs/ROADMAP.md); the steps below are the history. Requires
     new scenes only film and print, so their screenshots are still to be looked at. Not yet run against Wildcatter's own Wave 1.
     Merged into main 2026-12-20 (Tim, popup: "Merge all three"), local only.
 
+## Every Minecraft 26 line, groundwork (2026-12-20, branch `multiversion`; plan `MULTIVERSION-PLAN.md` in the workspace root)
+Tim's choices (popups 2026-12-20): every 26 line (26.1.x, 26.2, 26.3, 26.4.x) from this one codebase through a small compatibility layer,
+26.4.x first, then 26.2 and 26.1.x; full suites on all four lines at each release. The same switch as Wildcatter's (its master,
+`e9b80ceb`); no line but 26.3 builds yet.
+- **`versions/<line>.properties`** holds each line's Minecraft, NeoForm, Fabric API and NeoForge versions; gradle.properties holds none of
+  them now. A line is compiled against its newest patch (26.1.2, 26.2, 26.3, 26.4.1) and declares the whole line: NeoForge
+  `[26.4, 26.5)`, Fabric `~26.4`.
+- **`-Pmc=26.4`** (settings.gradle) picks a line; with no `-Pmc` the build is 26.3 and names its jars as before. With it, the jars are
+  `farmings-<loader>-<version>+<line>.jar`. An unknown line stops the build with the list of lines.
+- **`common/src/mc26_x/java` and `/resources`** are compiled beside `common/src/main` for that line only, and the loaders get them with
+  the rest of common's sources. For now each holds only `McLine` (the line's name); code that differs between lines will go beside it.
+- **Wildcatter:** `wildcatter_version` stays one number in gradle.properties, and the jar comes from Wildcatter's GitHub release.
+  Each line will need Wildcatter's jar for that line (`0.x+26.4`), and the release layout for those is not settled yet.
+- **The Field Manual check** (`tools/make_manual.py`) reads vanilla's item IDs from the line's client jar: common's `checkManual`
+  passes the line's Minecraft version (by hand it reads `versions/26.3.properties`).
+- **Still to do for the other lines:** the changes themselves, the test code, the Fabric and NeoForge parts. NeoForge declares
+  `[<the build's NeoForge>,)`, so a 26.1.x jar built on 26.1.2's NeoForge would not load on 26.1 or 26.1.1's NeoForge (beta only): to be
+  settled in the 26.1.x step.
+
 ## Known gaps
 - **Animal health:** the calf weaning ages (56 and 205 real days) and the footbath's 1 L drag-out are proposed
   (`docs/questions/animal-health.md` 15-16), and so are the orphan rule's 64 blocks and its leaving out young with no dam on record.
