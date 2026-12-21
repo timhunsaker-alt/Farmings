@@ -511,6 +511,12 @@ Tim's choices (popups 2026-12-20): every 26 line (26.1.x, 26.2, 26.3, 26.4.x) fr
   Each line will need Wildcatter's jar for that line (`0.x+26.4`), and the release layout for those is not settled yet.
 - **The Field Manual check** (`tools/make_manual.py`) reads vanilla's item IDs from the line's client jar: common's `checkManual`
   passes the line's Minecraft version (by hand it reads `versions/26.3.properties`).
+- **Checked:** the plain build passes with 322 unit tests (main's 321 and `McLineTest`), and both loaders' jars hold exactly main's files,
+  byte for byte, plus `McLine.class`. `-Pmc=26.3` gives the same files under the new names (only the manifest differs). 26.4, 26.2 and
+  26.1 compile common against their own Minecraft and stop on the errors the plan lists. The manual check: 49 pages, 0 problems, on 26.3 and
+  against 26.4.1's items.
+- **Full suites on 26.3 (2026-12-20, `91a94cc`, against Wildcatter 0.11.1):** NeoForge, all 304 game tests pass. Fabric, all 35 scenes
+  pass, each run by itself.
 - **Still to do for the other lines:** the changes themselves, the test code, the Fabric and NeoForge parts. NeoForge declares
   `[<the build's NeoForge>,)`, so a 26.1.x jar built on 26.1.2's NeoForge would not load on 26.1 or 26.1.1's NeoForge (beta only): to be
   settled in the 26.1.x step.
